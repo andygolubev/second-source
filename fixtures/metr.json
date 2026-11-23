@@ -1,0 +1,256 @@
+{
+  "id": "metr",
+  "kind": "Prepared",
+  "title": "AI & developer productivity",
+  "claims": [
+    {
+      "id": "timing",
+      "title": "Allowing AI increased completion time by 19%.",
+      "kind": "Observed timing",
+      "scope": "16 experienced open-source developers · 246 tasks in familiar repositories · February–June 2025 · primarily Cursor Pro and Claude 3.5/3.7 Sonnet.",
+      "search_scope": "task completion times with early-2025 AI tools among experienced open-source developers working in familiar repositories"
+    },
+    {
+      "id": "forecast",
+      "title": "Developers predicted AI would cut completion time by 24%.",
+      "kind": "Pre-task forecast",
+      "scope": "16 experienced open-source developers · 246 tasks in familiar repositories · February–June 2025 · primarily Cursor Pro and Claude 3.5/3.7 Sonnet.",
+      "search_scope": "pre-task forecasts of time saved with early-2025 AI tools among experienced open-source developers working in familiar repositories"
+    },
+    {
+      "id": "estimate",
+      "title": "Afterward, developers estimated AI had cut completion time by 20%.",
+      "kind": "Retrospective estimate",
+      "scope": "16 experienced open-source developers · 246 tasks in familiar repositories · February–June 2025 · primarily Cursor Pro and Claude 3.5/3.7 Sonnet.",
+      "search_scope": "retrospective estimates of time saved with early-2025 AI tools among experienced open-source developers working in familiar repositories"
+    }
+  ],
+  "studies": [
+    {
+      "id": "trial",
+      "title": "METR early-2025 trial"
+    }
+  ],
+  "origins": [
+    {
+      "id": "cohort",
+      "title": "METR developer cohort",
+      "detail": "One randomized experiment with 16 developers. Forecasts, survey responses and timings come from the same participant cohort."
+    }
+  ],
+  "measurements": [
+    {
+      "id": "result-timing",
+      "title": "19% longer completion time",
+      "study": "trial",
+      "origins": [
+        "cohort"
+      ]
+    },
+    {
+      "id": "result-forecast",
+      "title": "24% forecast reduction",
+      "study": "trial",
+      "origins": [
+        "cohort"
+      ]
+    },
+    {
+      "id": "result-estimate",
+      "title": "20% estimated reduction",
+      "study": "trial",
+      "origins": [
+        "cohort"
+      ]
+    }
+  ],
+  "documents": [
+    {
+      "id": "paper",
+      "publisher": "arXiv",
+      "title": "Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity",
+      "url": "https://arxiv.org/abs/2507.09089",
+      "date": "2025-07-25"
+    },
+    {
+      "id": "overview",
+      "publisher": "METR",
+      "title": "Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity",
+      "url": "https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/",
+      "date": "2025-07-10"
+    },
+    {
+      "id": "ars",
+      "publisher": "Ars Technica",
+      "title": "Study finds AI tools made open source software developers 19 percent slower",
+      "url": "https://arstechnica.com/ai/2025/07/study-finds-ai-tools-made-open-source-software-developers-19-percent-slower/",
+      "date": "2025-07-14"
+    },
+    {
+      "id": "wire",
+      "publisher": "Reuters",
+      "title": "AI slows down some experienced software developers, study finds",
+      "url": "https://www.reuters.com/business/ai-slows-down-some-experienced-software-developers-study-finds-2025-07-10/",
+      "date": "2025-07-10"
+    },
+    {
+      "id": "reprint",
+      "publisher": "MarketScreener",
+      "title": "AI slows down some experienced software developers, study finds",
+      "url": "https://www.marketscreener.com/news/latest/AI-slows-down-some-experienced-software-developers-study-finds-50481020/",
+      "date": "2025-07-10"
+    }
+  ],
+  "passages": [
+    {
+      "id": "paper-timing",
+      "document": "paper",
+      "claim": "timing",
+      "text": "actually increases completion time by 19%",
+      "why": "Authors’ abstract, version 2. Task-level random assignment to AI access.",
+      "reports": [
+        "result-timing"
+      ]
+    },
+    {
+      "id": "paper-forecast",
+      "document": "paper",
+      "claim": "forecast",
+      "text": "reduce completion time by 24%",
+      "why": "Authors’ abstract, version 2. Task-level random assignment to AI access.",
+      "reports": [
+        "result-forecast"
+      ]
+    },
+    {
+      "id": "paper-estimate",
+      "document": "paper",
+      "claim": "estimate",
+      "text": "reduced completion time by 20%",
+      "why": "Authors’ abstract, version 2. Task-level random assignment to AI access.",
+      "reports": [
+        "result-estimate"
+      ]
+    },
+    {
+      "id": "overview-timing",
+      "document": "overview",
+      "claim": "timing",
+      "text": "they take 19% longer",
+      "why": "The study team summarizes its own experiment.",
+      "reports": [
+        "result-timing"
+      ]
+    },
+    {
+      "id": "overview-forecast",
+      "document": "overview",
+      "claim": "forecast",
+      "text": "speed them up by 24%",
+      "why": "The study team summarizes its own experiment.",
+      "reports": [
+        "result-forecast"
+      ]
+    },
+    {
+      "id": "overview-estimate",
+      "document": "overview",
+      "claim": "estimate",
+      "text": "sped them up by 20%",
+      "why": "The study team summarizes its own experiment.",
+      "reports": [
+        "result-estimate"
+      ]
+    },
+    {
+      "id": "ars-timing",
+      "document": "ars",
+      "claim": "timing",
+      "text": "completed 19 percent slower",
+      "why": "Kyle Orland links to METR’s overview and reports its results.",
+      "via": [
+        "overview-timing"
+      ]
+    },
+    {
+      "id": "ars-forecast",
+      "document": "ars",
+      "claim": "forecast",
+      "text": "a 24 percent reduction",
+      "why": "Kyle Orland links to METR’s overview and reports its results.",
+      "via": [
+        "overview-forecast"
+      ]
+    },
+    {
+      "id": "ars-estimate",
+      "document": "ars",
+      "claim": "estimate",
+      "text": "20 percent faster, on average",
+      "why": "Kyle Orland links to METR’s overview and reports its results.",
+      "via": [
+        "overview-estimate"
+      ]
+    },
+    {
+      "id": "wire-timing",
+      "document": "wire",
+      "claim": "timing",
+      "text": "increased task completion time by 19%",
+      "why": "Reuters identifies METR and interviews the researchers. Wire wording verified in the credited MarketScreener edition. Original URL returned HTTP 401.",
+      "reports": [
+        "result-timing"
+      ]
+    },
+    {
+      "id": "wire-forecast",
+      "document": "wire",
+      "claim": "forecast",
+      "text": "decrease task completion time by 24%",
+      "why": "Reuters identifies METR and interviews the researchers. Wire wording verified in the credited MarketScreener edition. Original URL returned HTTP 401.",
+      "reports": [
+        "result-forecast"
+      ]
+    },
+    {
+      "id": "wire-estimate",
+      "document": "wire",
+      "claim": "estimate",
+      "text": "decreased task times by 20%",
+      "why": "Reuters identifies METR and interviews the researchers. Wire wording verified in the credited MarketScreener edition. Original URL returned HTTP 401.",
+      "reports": [
+        "result-estimate"
+      ]
+    },
+    {
+      "id": "reprint-timing",
+      "document": "reprint",
+      "claim": "timing",
+      "text": "increased task completion time by 19%",
+      "why": "The Reuters byline and dateline identify this as a republication of its dispatch.",
+      "via": [
+        "wire-timing"
+      ]
+    },
+    {
+      "id": "reprint-forecast",
+      "document": "reprint",
+      "claim": "forecast",
+      "text": "decrease task completion time by 24%",
+      "why": "The Reuters byline and dateline identify this as a republication of its dispatch.",
+      "via": [
+        "wire-forecast"
+      ]
+    },
+    {
+      "id": "reprint-estimate",
+      "document": "reprint",
+      "claim": "estimate",
+      "text": "decreased task times by 20%",
+      "why": "The Reuters byline and dateline identify this as a republication of its dispatch.",
+      "via": [
+        "wire-estimate"
+      ]
+    }
+  ]
+}

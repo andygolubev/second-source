@@ -1,1 +1,61 @@
-# second-source
+# Second Source
+
+Five documents report that experienced developers took 19% longer when allowed to use AI. Follow their passages back to the experiment, then set a source aside to see which support survives.
+
+## Run the investigation
+
+With Docker Engine/Desktop and Compose v2, run `make docker-demo`. With Python 3.11+ and uv, run `make demo` in the checkout. Both serve **http://127.0.0.1:8765**. The prepared case works offline after setup.
+
+**First click MarketScreener in Evidence paths.** Its passage inspector shows the Reuters attribution. Under **Set aside**, choose **Publisher → Reuters**, restore the baseline, then choose **Study → METR early-2025 trial**.
+
+| Timing claim in this investigation | Reporting documents | Distinct measurements | Verified origins |
+| --- | ---: | ---: | ---: |
+| Baseline | 5 | 1 | 1 |
+| Reuters publisher set aside | 4 | 1 | 1 |
+| METR study set aside | 5 | 0 | 0 |
+
+MarketScreener remains a reporting document when Reuters is excluded. Its route through the wire disappears. Ars Technica, the authors’ overview and the paper still reach the measured result. Setting aside the study removes that result from every path. Each comparison is a read-only query.
+
+Switch **Finding** to **Retrospective estimate** for the participants’ 20% estimate or **Pre-task forecast** for their 24% prediction. Below the graph, inspect dependent claims, search the full-text passage index, or open the graph’s suggested search for separate observations. Choose the **Synthetic** investigation for distinct analyses of shared data, a replication, a scope mismatch and a citation cycle.
+
+## Reproduce an answer
+
+Each investigation is a single Relate 1.2.0 file. Click **Download .rl** for a closed, consistent snapshot. This command runs the same named Cypher as the reader against the packaged case. Substitute your download path to check the exported file.
+
+```sh
+uv run --frozen python -m second_source.cli inspect fixtures/metr.rl timing
+```
+
+`make seed` rebuilds the packaged stores from annotated JSON. Native startup copies missing cases into `data/`. Docker uses the named `investigations` volume. Live cases appear in the investigation selector after restart. Use `make stop` for native mode or `make docker-stop` for Compose. Both preserve investigations.
+
+Relate traverses passage attribution, groups measurements and collections using distinct IDs, filters entire paths for exclusions, traces dependencies in reverse and retrieves indexed passages. The browser arranges the returned paths. A display limit of ten paths is independent of the aggregate queries. Attribution traversal covers six hops, with a frontier warning where a seventh exists. [Named queries](queries/) · [Schema and semantics](openspec/changes/build-second-source/design.md)
+
+## Opt in to live research
+
+1. Run `make auth-init`. Put the Tavily key in `.auth/tavily_api_key` and the Nebius Token Factory key in `.auth/nebius_token_factory_api_key`, one value per file. Keep these files local.
+2. Stop the native prepared server and run `make live`, or run `make docker-live` to replace the prepared container. The live override mounts the two files read-only. `TAVILY_KEY_FILE` and `NEBIUS_KEY_FILE` override backend paths.
+3. Choose **New investigation** or **Find another independent source**. Extending a prepared case creates a private live copy. Launch the bounded search to see Tavily discovery, page retrieval and Nebius extraction as they happen. Choose **View investigation** after reviewing the activity log.
+4. Open **Review attribution** on a quotation match. Check the document, claim, method and population. Identify its source passage or measurement, or name a study, result and collection with a written justification. Claiming a new origin requires explicit confirmation of separate collection. Leave ambiguous candidates pending.
+
+Defaults per live investigation are 2 searches, 3 extracted pages and 3 model calls. Set `RESEARCH_SEARCHES` (1–5), `RESEARCH_PAGES` (1–8), `RESEARCH_MODEL_CALLS` (1–8) and `RESEARCH_TIMEOUT` (1–60 seconds per request, default 35). `NEBIUS_MODEL` defaults to `Qwen/Qwen3-30B-A3B-Instruct-2507`, which passed JSON extraction on the METR page in a live smoke test. Choose a Token Factory chat model supporting JSON output when overriding it. Search failures and budget exhaustion are recorded. Each user launch has an idempotency key. The backend never automatically retries a paid call. [Tavily Search](https://docs.tavily.com/documentation/api-reference/endpoint/search) · [Tavily Extract](https://docs.tavily.com/documentation/api-reference/endpoint/extract) · [Token Factory JSON mode](https://docs.tokenfactory.nebius.com/ai-models-inference/json)
+
+## Verify
+
+| Command | What it exercises |
+| --- | --- |
+| `make test` | Counting, exclusions, synthetic cases, imports, review, provider contracts, failure recovery and credentials |
+| `make verify` | Tests, isolated persistent database experiment and packaged-store query |
+| `make browser` | Keyboard trace, exclusions, claim switch, research prompt and export/reopen in Chromium |
+| `make benchmark` | 120-document synthetic traversal, timings and EXPLAIN |
+| `openspec validate build-second-source --strict` | Change artifacts with OpenSpec 2.1.1 |
+
+For browser checks, install Chromium with `uv run --group browser playwright install chromium`, or set `BROWSER_PATH` to a compatible Chromium/Brave executable. [Verification record](openspec/changes/build-second-source/verification.md)
+
+## Troubleshooting
+
+- **Port 8765 in use.** Stop the other native or Docker instance before switching. For another native port, use `PORT=8766 make demo`.
+- **Store locked.** Relate rejects a second writer. Download a snapshot to inspect concurrently. The reader opens and closes each connection on the requesting thread.
+- **Reuters page unavailable.** The original URL returned HTTP 401 during preparation. The credited MarketScreener edition supplies the wire text. The inspection note identifies exactly which edition was readable.
+- **Provider failure or insufficient text.** The research record shows which page failed. Earlier commits survive. A search snippet alone contributes no verified support.
+
+[Source notes](docs/sources.md) · [100-second demo and submission checklist](docs/demo.md) · [OpenSpec change](openspec/changes/build-second-source/)

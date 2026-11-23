@@ -1,0 +1,10 @@
+[project]
+name = "second-source"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["relate-db==1.2.0", "pydantic>=2.11,<3", "flask>=3.1,<4", "waitress>=3,<4"]
+
+[dependency-groups]
+browser = [
+    "playwright>=1.65.2",
+]

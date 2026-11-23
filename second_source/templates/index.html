@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Second Source · Evidence reader</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#headline">Skip to investigation</a>
+    <header>
+      <div class="bar">
+        <a class="brand" href="/"
+          ><i class="mark" aria-hidden="true"></i>Second Source</a
+        >
+      </div>
+    </header>
+    <main>
+      <nav class="investigation-nav" aria-label="Investigations">
+        <button class="primary" id="new">
+          <b aria-hidden="true">+</b> New investigation
+        </button>
+        <label class="case-select"
+          ><span>Open investigation</span>
+          <select id="case" aria-label="Investigation"></select
+        ></label>
+      </nav>
+      <section class="case-poster" aria-labelledby="headline">
+        <div class="hero">
+          <div class="hero-copy">
+            <div class="eyebrow case-meta">
+              <span id="edition"></span><span id="case-title"></span>
+            </div>
+            <h1 id="headline" tabindex="-1">Opening investigation…</h1>
+            <p id="scope"></p>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <img
+              src="/static/images/paper-trail.webp"
+              alt=""
+              width="940"
+              height="640"
+              fetchpriority="high"
+            />
+          </div>
+        </div>
+        <div id="metrics" class="metrics" aria-live="polite"></div>
+      </section>
+      <p id="notice" role="alert" hidden></p>
+      <section class="panel" id="sources" aria-labelledby="sources-title" hidden>
+        <div class="sectionhead">
+          <h2 id="sources-title">Sources</h2>
+          <span id="source-count" class="hint"></span>
+        </div>
+        <p id="source-note"></p>
+        <ul id="source-list"></ul>
+        <details id="search-history" hidden>
+          <summary>Search history</summary>
+          <ul id="search-runs"></ul>
+        </details>
+      </section>
+      <div class="controls">
+        <label
+          >Finding
+          <select id="claim"></select
+        ></label>
+        <label
+          >Set aside
+          <select id="exclude" disabled></select
+        ></label>
+        <button id="restore" hidden>Restore baseline</button>
+        <a id="export" class="download"
+          >Download .rl <span aria-hidden="true">↓</span></a
+        >
+      </div>
+      <div class="workspace">
+        <article class="panel paths">
+          <div class="sectionhead">
+            <div>
+              <h2>Evidence paths</h2>
+            </div>
+            <span class="hint" id="path-count"></span>
+          </div>
+          <div
+            class="map"
+            tabindex="0"
+            role="region"
+            aria-label="Evidence graph, scroll horizontally for more stages"
+          >
+            <svg
+              id="network"
+              role="group"
+              aria-label="Interactive attribution paths"
+            ></svg>
+          </div>
+          <p id="map-note"></p>
+          <details>
+            <summary>Read paths as a list</summary>
+            <ol id="path-list"></ol>
+          </details>
+        </article>
+        <aside class="panel inspector" id="inspector">
+          <div id="inspection-kind" class="eyebrow inspector-label">
+            Passage inspector
+          </div>
+          <div id="inspection"></div>
+        </aside>
+      </div>
+      <div class="lower">
+        <section class="panel">
+          <div class="eyebrow">Next research question</div>
+          <h2 id="reason"></h2>
+          <p id="question"></p>
+          <button id="research" class="primary">
+            Find another independent source ↗
+          </button>
+        </section>
+        <section class="panel">
+          <h2>Which claims depend on it?</h2>
+          <label
+            >Study or origin
+            <select id="dependency"></select
+          ></label>
+          <ul id="affected"></ul>
+        </section>
+      </div>
+      <section class="panel">
+        <h2>Passage index</h2>
+        <form id="lookup">
+          <label
+            >Find a passage
+            <input
+              id="term"
+              maxlength="200"
+              required
+              placeholder="Search quoted words" /></label
+          ><button>Search index</button>
+        </form>
+        <ul id="matches"></ul>
+        <h3>Reporting passages</h3>
+        <div id="all-passages" class="chips"></div>
+        <div id="unresolved"></div>
+      </section>
+      <footer>
+        Second Source
+        <span>Evidence in this investigation · Powered by Relate</span>
+      </footer>
+    </main>
+    <dialog id="modal" aria-labelledby="dialog-title">
+      <form method="dialog" class="close">
+        <button id="close-research" aria-label="Close dialog">×</button>
+      </form>
+      <h2 id="dialog-title"></h2>
+      <form id="live-form">
+        <label
+          >Scoped research question<textarea
+            id="live-query"
+            required
+            maxlength="400"
+          ></textarea>
+        </label>
+        <p id="live-mode"></p>
+        <button class="primary" id="launch">Launch bounded search</button>
+      </form>
+      <p id="live-status" role="status"></p>
+      <section id="research-activity" aria-labelledby="activity-title" hidden>
+        <h3 id="activity-title">Research activity</h3>
+        <ol id="activity-steps" tabindex="0" aria-labelledby="activity-title"></ol>
+      </section>
+      <button class="primary" id="view-investigation" hidden>View investigation</button>
+    </dialog>
+    <dialog id="review-dialog">
+      <form method="dialog" class="close">
+        <button aria-label="Close review">×</button>
+      </form>
+      <h2>Review the attribution</h2>
+      <p id="review-context"></p>
+      <form id="review-form">
+        <label
+          >Measurement
+          <select id="review-mode"></select
+        ></label>
+        <div id="analysis-fields">
+          <label
+            >Study name
+            <input id="study-name" list="study-names" maxlength="400" /></label
+          ><datalist id="study-names"></datalist>
+          <label
+            >Analysis and metric <input id="result-name" maxlength="400"
+          /></label>
+          <label
+            >Observation collection
+            <input
+              id="collection-name"
+              list="collection-names"
+              maxlength="400" /></label
+          ><datalist id="collection-names"></datalist>
+          <label
+            ><input type="checkbox" id="separate" /> I verified that a new
+            collection was observed separately.</label
+          >
+        </div>
+        <label
+          >What in this source establishes the attribution and matches the
+          claim’s scope?<textarea
+            required
+            maxlength="400"
+            id="rationale"
+          ></textarea>
+        </label>
+        <button class="primary">Confirm support</button>
+        <p id="review-status" role="status"></p>
+      </form>
+    </dialog>
+  </body>
+</html>

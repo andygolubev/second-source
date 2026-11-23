@@ -1,0 +1,191 @@
+{
+  "id": "synthetic",
+  "kind": "Synthetic",
+  "title": "Shared cohorts laboratory",
+  "claims": [
+    {
+      "id": "latency",
+      "title": "Tool X improves latency in lab tasks.",
+      "kind": "Synthetic measurement",
+      "scope": "Fictional editors, benchmark A, tool X."
+    },
+    {
+      "id": "accuracy",
+      "title": "Tool X improves accuracy in lab tasks.",
+      "kind": "Synthetic measurement",
+      "scope": "Fictional editors, benchmark A, tool X."
+    }
+  ],
+  "studies": [
+    {
+      "id": "s1",
+      "title": "Lab A"
+    },
+    {
+      "id": "s2",
+      "title": "Lab B"
+    },
+    {
+      "id": "different",
+      "title": "Tool Y, different tasks",
+      "related": "latency"
+    }
+  ],
+  "origins": [
+    {
+      "id": "o1",
+      "title": "Lab A cohort"
+    },
+    {
+      "id": "o2",
+      "title": "Separate Lab B cohort"
+    }
+  ],
+  "measurements": [
+    {
+      "id": "a1",
+      "title": "a1",
+      "study": "s1",
+      "origins": [
+        "o1"
+      ]
+    },
+    {
+      "id": "a2",
+      "title": "a2",
+      "study": "s1",
+      "origins": [
+        "o1"
+      ]
+    },
+    {
+      "id": "b",
+      "title": "b",
+      "study": "s2",
+      "origins": [
+        "o2"
+      ]
+    },
+    {
+      "id": "a3",
+      "title": "a3",
+      "study": "s1",
+      "origins": [
+        "o1"
+      ]
+    }
+  ],
+  "documents": [
+    {
+      "id": "first",
+      "publisher": "Fictional first",
+      "title": "first",
+      "url": "https://example.org/first"
+    },
+    {
+      "id": "analysis",
+      "publisher": "Fictional analysis",
+      "title": "analysis",
+      "url": "https://example.org/analysis"
+    },
+    {
+      "id": "replication",
+      "publisher": "Fictional replication",
+      "title": "replication",
+      "url": "https://example.org/replication"
+    },
+    {
+      "id": "survey",
+      "publisher": "Fictional survey",
+      "title": "survey",
+      "url": "https://example.org/survey"
+    },
+    {
+      "id": "cycle-a",
+      "publisher": "Fictional cycle-a",
+      "title": "cycle-a",
+      "url": "https://example.org/cycle-a"
+    },
+    {
+      "id": "cycle-b",
+      "publisher": "Fictional cycle-b",
+      "title": "cycle-b",
+      "url": "https://example.org/cycle-b"
+    },
+    {
+      "id": "unknown",
+      "publisher": "Fictional unknown",
+      "title": "unknown",
+      "url": "https://example.org/unknown"
+    }
+  ],
+  "passages": [
+    {
+      "id": "first",
+      "document": "first",
+      "claim": "latency",
+      "text": "Synthetic record first",
+      "why": "Constructed test case.",
+      "reports": [
+        "a1"
+      ]
+    },
+    {
+      "id": "analysis",
+      "document": "analysis",
+      "claim": "latency",
+      "text": "Synthetic record analysis",
+      "why": "Constructed test case.",
+      "reports": [
+        "a2"
+      ]
+    },
+    {
+      "id": "replication",
+      "document": "replication",
+      "claim": "latency",
+      "text": "Synthetic record replication",
+      "why": "Constructed test case.",
+      "reports": [
+        "b"
+      ]
+    },
+    {
+      "id": "survey",
+      "document": "survey",
+      "claim": "accuracy",
+      "text": "Synthetic record survey",
+      "why": "Constructed test case.",
+      "reports": [
+        "a3"
+      ]
+    },
+    {
+      "id": "cycle-a",
+      "document": "cycle-a",
+      "claim": "latency",
+      "text": "Synthetic record cycle-a",
+      "why": "Constructed test case.",
+      "via": [
+        "cycle-b"
+      ]
+    },
+    {
+      "id": "cycle-b",
+      "document": "cycle-b",
+      "claim": "latency",
+      "text": "Synthetic record cycle-b",
+      "why": "Constructed test case.",
+      "via": [
+        "cycle-a"
+      ]
+    },
+    {
+      "id": "unknown",
+      "document": "unknown",
+      "claim": "latency",
+      "text": "Synthetic record unknown",
+      "why": "Constructed test case."
+    }
+  ]
+}
