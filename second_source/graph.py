@@ -12,6 +12,7 @@ import relate
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCK = RLock()
+SEEDS = ("metr", "synthetic", "social")
 
 
 @contextmanager
@@ -128,6 +129,21 @@ def ingest(db, case):
                 edge(db, "Passage", p["id"], "ATTRIBUTES_TO", "Passage", target)
             for target in p.get("reports", []):
                 edge(db, "Passage", p["id"], "REPORTS", "Measurement", target)
+        for quote in case.get("quote_posts", []):
+            linked = rows(
+                db,
+                """MATCH (later:Passage {id:$later})-[:IN_DOCUMENT]->(post:Document)
+                   MATCH (earlier:Passage {id:$earlier})-[:IN_DOCUMENT]->(original:Document)
+                   WHERE post.quoted_uri = original.uri AND post.quoted_cid = original.cid
+                     AND earlier.text CONTAINS $before_phrase AND later.text CONTAINS $after_phrase
+                   MERGE (later)-[link:QUOTES_POST]->(earlier)
+                   SET link.change=$change, link.note=$note,
+                       link.before_phrase=$before_phrase, link.after_phrase=$after_phrase
+                   RETURN later.id AS id""",
+                **quote,
+            )
+            if len(linked) != 1:
+                raise ValueError("Quote-post reference or annotated passage text did not match")
 
 
 def build(path, case):
@@ -212,6 +228,7 @@ def view(db, claim, **options):
         unresolved_paths=branches,
         leads=leads,
         candidates=candidates,
+        wording=rows(db, query("wording"), claim=claim),
         gap=gap,
         frontier=rows(db, query("frontier"), **params),
         measurements=rows(

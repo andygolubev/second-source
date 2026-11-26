@@ -25,6 +25,7 @@
           ><span>Open investigation</span>
           <select id="case" aria-label="Investigation"></select
         ></label>
+        <a href="/?case=social" id="social-example">Explore a quote-post trail ↗</a>
       </nav>
       <section class="case-poster" aria-labelledby="headline">
         <div class="hero">
@@ -34,6 +35,7 @@
             </div>
             <h1 id="headline" tabindex="-1">Opening investigation…</h1>
             <p id="scope"></p>
+            <a id="source-jump" href="#sources" hidden></a>
           </div>
           <div class="hero-art" aria-hidden="true">
             <img
@@ -48,6 +50,12 @@
         <div id="metrics" class="metrics" aria-live="polite"></div>
       </section>
       <p id="notice" role="alert" hidden></p>
+      <section id="wording" class="panel" hidden aria-labelledby="wording-title">
+        <h2 id="wording-title">How the wording changed</h2>
+        <p>Follow a quote-post to compare its words with the post it embeds.</p>
+        <div id="quote-branches" role="group" aria-label="Choose a quote-post"></div>
+        <div id="quote-comparison" aria-live="polite"></div>
+      </section>
       <section class="panel" id="sources" aria-labelledby="sources-title" hidden>
         <div class="sectionhead">
           <h2 id="sources-title">Sources</h2>

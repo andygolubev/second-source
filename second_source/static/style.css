@@ -289,6 +289,58 @@ h1 em {
 .live-case #scope {
   margin-top: 8px;
 }
+#source-jump {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 4px 8px;
+  background: var(--gold);
+  border: 1px solid var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+#social-example {
+  font-weight: 650;
+}
+#wording {
+  margin-top: 16px;
+  background: #fffef8;
+}
+#wording > p {
+  margin-block: 8px 14px;
+}
+#quote-branches, .quote-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#quote-branches button {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#quote-branches [aria-pressed="true"] {
+  background: var(--gold);
+}
+.quote-cards {
+  margin-block: 14px;
+}
+.quote-cards > div {
+  flex: 1 1 230px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border-left: 4px solid var(--blue);
+  background: var(--paper);
+  padding: 10px 14px;
+}
+.quote-cards > div + div {
+  border-left-color: var(--pink);
+}
+.quote-cards blockquote {
+  margin: 6px 0;
+  font-size: 17px;
+}
+#quote-comparison p {
+  margin: 2px 0 0;
+}
 .hero-art {
   position: relative;
   align-self: stretch;
@@ -440,6 +492,10 @@ label {
 #search-history {
   margin-top: 9px;
   font-size: 13px;
+}
+#search-runs,
+#question {
+  overflow-wrap: anywhere;
 }
 #source-list article {
   margin-top: 9px;

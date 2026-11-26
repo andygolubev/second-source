@@ -8,7 +8,7 @@ import shutil
 from pathlib import Path
 
 from flask import Flask, abort, jsonify, render_template, request, send_file
-from .graph import ROOT, LOCK, connection, view, catalog, dependents, rows, query
+from .graph import ROOT, LOCK, SEEDS, connection, view, catalog, dependents, rows, query
 
 
 def create_app(directory=None, live=False):
@@ -16,7 +16,7 @@ def create_app(directory=None, live=False):
     app.config["MAX_CONTENT_LENGTH"] = 8192
     data = Path(directory or os.environ.get("SECOND_SOURCE_DATA", ROOT / "data"))
     data.mkdir(parents=True, exist_ok=True)
-    for name in ("metr", "synthetic"):
+    for name in SEEDS:
         target = data / (name + ".rl")
         if not target.exists():
             with tempfile.TemporaryDirectory(dir=data) as tmp:
@@ -24,10 +24,10 @@ def create_app(directory=None, live=False):
                 shutil.copyfile(ROOT / "fixtures" / target.name, staged)
                 os.replace(staged, target)
 
-    case_pattern = re.compile(r"(?:metr|synthetic|live-[0-9a-f]{32})")
+    live_pattern = re.compile(r"live-[0-9a-f]{32}")
 
     def store(case):
-        if not isinstance(case, str) or not case_pattern.fullmatch(case):
+        if not isinstance(case, str) or (case not in SEEDS and not live_pattern.fullmatch(case)):
             abort(404)
         p = data / (case + ".rl")
         if not p.is_file():
@@ -42,7 +42,7 @@ def create_app(directory=None, live=False):
     def cases():
         entries = []
         for p in sorted(data.glob("*.rl")):
-            if not case_pattern.fullmatch(p.stem):
+            if p.stem not in SEEDS and not live_pattern.fullmatch(p.stem):
                 continue
             with connection(store(p.stem)) as db:
                 entries.append(dict(catalog(db, "Investigation")[0], id=p.stem))

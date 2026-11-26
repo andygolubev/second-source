@@ -9,7 +9,7 @@ const button = (text, fn) => {
   return b;
 };
 const state = {
-  case: "metr",
+  case: new URLSearchParams(location.search).get("case") || "metr",
   claim: "",
   exclude: "",
   selected: "",
@@ -46,6 +46,7 @@ function group(select, name, choices, key) {
 async function loadCases() {
   const result = await fetchJSON("/api/cases");
   state.live = result.live;
+  if (!result.cases.some((item) => item.id === state.case)) state.case = "metr";
   $("case").replaceChildren(
     ...result.cases.map((c) => option(c.id, c.kind + " · " + c.title)),
   );
@@ -65,7 +66,9 @@ async function refresh() {
   state.claim = data.claim.id;
   byId = new Map(data.passages.map((r) => [r.passage.id, r]));
   const liveCase = data.investigation.kind === "Live";
-  $("headline").closest(".case-poster").classList.toggle("live-case", liveCase);
+  const plainHeading = liveCase || data.wording.length > 0;
+  $("headline").closest(".case-poster").classList.toggle("live-case", plainHeading);
+  $("social-example").hidden = state.case === "social";
   $("edition").textContent = data.investigation.kind + " investigation";
   $("case-title").textContent = liveCase ? "" : data.investigation.title;
   $("case-title").hidden = liveCase;
@@ -76,7 +79,7 @@ async function refresh() {
   );
   $("claim").value = state.claim;
   const heading = $("headline");
-  if (liveCase) {
+  if (plainHeading) {
     heading.textContent = data.claim.title;
   } else {
     heading.replaceChildren(...data.claim.title.split(/(\d+(?:\.\d+)?%)/g).map((part) =>
@@ -87,7 +90,7 @@ async function refresh() {
   $("scope").hidden = liveCase && data.claim.title === data.claim.scope;
   $("metrics").replaceChildren(
     ...[
-      ["documents", "Reporting documents"],
+      ["documents", liveCase ? "Reviewed reporting documents" : "Reporting documents"],
       ["measurements", "Distinct measurements"],
       ["origins", "Verified origins"],
     ].map(([key, title]) => {
@@ -146,6 +149,8 @@ async function refresh() {
         : "Select a passage to inspect its wording and attribution.";
   if (data.frontier.length && !data.after.origins)
     $("map-note").textContent += " The six-hop traversal bound was reached.";
+  if (liveCase && !data.paths.length && data.candidates.length)
+    $("map-note").textContent += " Open Sources to review matched passages.";
   const list = $("path-list");
   list.replaceChildren();
   for (const path of data.paths) {
@@ -173,6 +178,7 @@ async function refresh() {
   for (const path of data.unresolved_paths)
     issues.append(el("p", path.reason + " · " + path.passages.join(" → ")));
   renderSources(liveCase);
+  renderWording();
   for (const s of data.related)
     issues.append(el("p", "Related study with different scope · " + s.title));
   $("reason").textContent = data.gap[0]?.reason || "Explore another collection";
@@ -193,13 +199,58 @@ async function refresh() {
   );
   await dependencies();
 }
+function renderWording() {
+  const edges = data.wording;
+  $("wording").hidden = !edges.length;
+  if (!edges.length) return;
+  const branch = $("quote-branches");
+  const comparison = $("quote-comparison");
+  function show(edge) {
+    for (const item of branch.children)
+      item.setAttribute("aria-pressed", String(item.dataset.url === edge.repost_url));
+    const cards = el("div");
+    cards.className = "quote-cards";
+    for (const [label, author, url, date, text, phrase, context] of [
+      ["Quoted post", edge.author, edge.original_url, edge.original_date, edge.before, edge.before_phrase, edge.context],
+      ["Quote-post", edge.writer, edge.repost_url, edge.published.slice(0, 10), edge.after, edge.after_phrase],
+    ]) {
+      const card = el("div");
+      card.append(el("small", label + " · " + date));
+      if (context) card.append(el("p", "Earlier in the post: “" + context + "”"));
+      const quote = el("blockquote");
+      const start = text.indexOf(phrase);
+      quote.append("“" + text.slice(0, start), el("mark", phrase), text.slice(start + phrase.length) + "”");
+      card.append(quote, sourceLink(url, author + " ↗"));
+      cards.append(card);
+    }
+    comparison.replaceChildren(cards, el("strong", edge.change), el("p", edge.note));
+  }
+  branch.replaceChildren(...edges.map((edge) => {
+    const item = button(edge.author + " → " + edge.writer, () => {
+      show(edge);
+      if (state.claim !== edge.claim) {
+        state.claim = edge.claim;
+        state.exclude = "";
+        refresh().catch(report);
+      }
+    });
+    item.dataset.url = edge.repost_url;
+    return item;
+  }));
+  show(edges.find((edge) => edge.claim === state.claim) || edges[0]);
+}
 function renderSources(liveCase) {
   $("sources").hidden = !liveCase;
+  const jump = $("source-jump");
+  jump.hidden = !liveCase;
   if (!liveCase) return;
 
   const list = $("source-list");
   const runs = data.runs || [];
   const count = data.leads.length;
+  const pending = data.candidates.length;
+  jump.textContent = `${count} ${count === 1 ? "source" : "sources"} found` +
+    (pending ? ` · ${pending} ${pending === 1 ? "passage" : "passages"} to review` : "") + " ↓";
   $("source-count").textContent = `${count} ${count === 1 ? "page" : "pages"} found`;
   $("source-note").textContent = count
     ? "Open a source to read the page, or expand its matched passages to review the attribution."
@@ -470,6 +521,7 @@ async function dependencies() {
 }
 function chooseCase(id) {
   state.case = id;
+  history.replaceState(null, "", "?case=" + encodeURIComponent(id));
   state.claim = "";
   state.exclude = "";
   state.selected = "";
@@ -609,6 +661,7 @@ $("live-form").onsubmit = async (e) => {
     showResearchActivity(result.activity);
     $("live-status").textContent = result.status;
     state.case = result.case;
+    history.replaceState(null, "", "?case=" + encodeURIComponent(result.case));
     await loadCases();
     state.claim = result.claim;
     state.exclude = "";

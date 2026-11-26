@@ -1,14 +1,14 @@
 import argparse
 import json
 from pathlib import Path
-from .graph import build, connection, fixture, view
+from .graph import SEEDS, build, connection, fixture, view
 
 
 def main():
     parser = argparse.ArgumentParser()
     commands = parser.add_subparsers(dest="command", required=True)
     seed = commands.add_parser("seed")
-    seed.add_argument("fixture", choices=["metr", "synthetic"])
+    seed.add_argument("fixture", choices=SEEDS)
     seed.add_argument("path", type=Path)
     inspect = commands.add_parser("inspect")
     inspect.add_argument("path", type=Path)

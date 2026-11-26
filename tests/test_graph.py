@@ -62,6 +62,28 @@ class EvidenceTests(unittest.TestCase):
         with connection(self.path) as db:
             self.assertEqual(view(db, "timing")["after"]["documents"], 5)
 
+    def test_social_quotes_trace_wording_without_inheriting_evidence(self):
+        case = fixture("social")
+        build(self.path, case)
+        with connection(self.path) as db:
+            ingest(db, case)
+            broad = view(db, "job")
+            self.assertEqual(broad["after"], dict(documents=1, measurements=0, origins=0))
+            self.assertEqual(len(broad["wording"]), 2)
+            broader, scoped = broad["wording"]
+            self.assertEqual(broader["original_url"], scoped["original_url"])
+            self.assertEqual(broader["after_phrase"], "worse at your job")
+            self.assertEqual(scoped["after_phrase"], "in this test")
+            self.assertEqual(view(db, "study")["after"], dict(documents=2, measurements=1, origins=1))
+            excluded = view(db, "study", studies=["trial"])
+            self.assertEqual(excluded["after"]["origins"], 0)
+            self.assertEqual(excluded["wording"], broad["wording"])
+            case["documents"][1]["quoted_cid"] = "different-record"
+            with self.assertRaisesRegex(ValueError, "Quote-post reference"):
+                ingest(db, case)
+        with connection(self.path) as db:
+            self.assertEqual(view(db, "job")["wording"], broad["wording"])
+
     def test_reprint_and_separate_collections(self):
         original = fixture("metr")
         data = copy.deepcopy(original)

@@ -57,6 +57,12 @@ def main():
         page.select_option("#dependency", '["Study","s1"]')
         expect(page.locator("#affected")).to_contain_text("Retains support")
         expect(page.locator("#unresolved")).to_contain_text("cycle-a")
+        page.click("#social-example")
+        expect(page.locator("#quote-comparison mark")).to_have_text(["19% slower", "worse at your job"])
+        expect(page.locator(".metric strong")).to_have_text(["1", "0", "0"])
+        page.locator("#quote-branches button", has_text="@elsieyork").click()
+        expect(page.locator("#quote-comparison mark")).to_have_text(["19% slower", "in this test"])
+        expect(page.locator(".metric strong")).to_have_text(["2", "1", "1"])
         assert not errors, errors
         browser.close()
         server.shutdown()
