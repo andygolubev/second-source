@@ -28,6 +28,7 @@ benchmark:
 seed:
 	uv run --frozen python -m second_source.cli seed metr fixtures/metr.rl
 	uv run --frozen python -m second_source.cli seed synthetic fixtures/synthetic.rl
+	uv run --frozen python -m second_source.cli seed social fixtures/social.rl
 
 docker-demo:
 	docker compose up --build -d
