@@ -60,10 +60,10 @@ def news_view(db):
     for day in sorted({n["day"] for n in nodes}):
         totals = rows(db, query("news_totals"), day=day)[0]
         snapshots[day] = dict(totals, groups=rows(db, query("news_editions"), day=day))
-    return dict(
-        investigation=catalog(db, "Investigation")[0],
-        nodes=nodes,
-        edges=rows(db, query("news_links")),
-        traces=traces,
-        snapshots=snapshots,
-    )
+    return {
+        "investigation": catalog(db, "Investigation")[0],
+        "nodes": nodes,
+        "edges": rows(db, query("news_links")),
+        "traces": traces,
+        "snapshots": snapshots,
+    }

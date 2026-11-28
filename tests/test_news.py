@@ -65,12 +65,12 @@ class NewsMaps(unittest.TestCase):
             )
         )
         case["edges"].append(
-            dict(
-                child="test-copy",
-                parent="CNN",
-                kind="REPUBLISHES",
-                proof="Test fixture credit",
-            )
+            {
+                "child": "test-copy",
+                "parent": "CNN",
+                "kind": "REPUBLISHES",
+                "proof": "Test fixture credit",
+            }
         )
         build(path, case, ingest_news)
         payload = self.client.get("/api/star/view").json
