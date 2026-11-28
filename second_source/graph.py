@@ -216,8 +216,18 @@ def view(db, claim, **options):
     )
     branches = rows(db, query("unresolved"), claim=claim)
     gap = rows(db, query("gap"), claim=claim, branches=len(branches))
+    investigation = catalog(db, "Investigation")[0]
+    source_map = None
+    if investigation["kind"] == "Live":
+        source_map = {
+            "discoveries": rows(db, query("live_discoveries"), claim=claim),
+            "matches": rows(db, query("live_map_passages"), claim=claim),
+            "links": rows(db, query("live_map_links"), claim=claim),
+            "attributions": rows(db, query("live_map_attributions"), claim=claim),
+        }
     return dict(
-        investigation=catalog(db, "Investigation")[0],
+        investigation=investigation,
+        source_map=source_map,
         claims=claims,
         claim=selected,
         before=before,

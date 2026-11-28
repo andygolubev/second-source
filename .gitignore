@@ -8,3 +8,4 @@ __pycache__/
 .ruff_cache/
 /docs/design/timeline-preview.html
 /docs/design/quote-map-preview.html
+docs/

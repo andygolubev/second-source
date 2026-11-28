@@ -37,12 +37,10 @@ let day = days.includes(url.searchParams.get("day"))
   : lastDay;
 let pinned = url.searchParams.get("source") || investigation.selected;
 let active;
-let timer;
+let newsTimeline;
 
 function stop() {
-  clearInterval(timer);
-  timer = null;
-  get("play").textContent = "▶ Replay";
+  newsTimeline?.stop();
 }
 function remember() {
   const link = new URL(location.href);
@@ -152,6 +150,10 @@ function render() {
   get("waiting").hidden = !editions.hidden;
   get("waiting").textContent =
     "No copies in this sample by " + formatDay(day) + ".";
+  const group = snapshot.groups.length === 1 ? snapshot.groups[0] : null;
+  get("map-guide").textContent = group
+    ? `${group.copies} ${group.copies === 1 ? "site carries" : "sites carry"} the same ${sources.get(group.report).pub} story. Select a site to see its source.`
+    : "Select a source to read its words, or choose a date to follow the reporting.";
   get("stats").textContent = [
     [snapshot.posts, "post", "posts"],
     [snapshot.reports, "newsroom story", "newsroom stories"],
@@ -159,10 +161,6 @@ function render() {
   ]
     .map(([n, one, many]) => n + " " + (n === 1 ? one : many))
     .join(" · ");
-  get("status").textContent =
-    snapshot.total + " of " + snapshots[lastDay].total + " sources";
-  for (const button of get("days").children)
-    button.setAttribute("aria-pressed", String(button.dataset.day === day));
   inspect(pinned);
 }
 function inspect(id) {
@@ -257,28 +255,13 @@ function showDay(value) {
   render();
   remember();
 }
-for (const d of days) {
-  const button = make("button", formatDay(d), "day");
-  button.dataset.day = d;
-  button.onclick = () => {
-    stop();
-    showDay(d);
-  };
-  get("days").append(button);
-}
-get("play").onclick = () => {
-  if (timer) {
-    stop();
-    return;
-  }
-  let index = 0;
-  showDay(days[index++]);
-  if (index === days.length) return;
-  get("play").textContent = "Ⅱ Pause";
-  timer = setInterval(() => {
-    showDay(days[index++]);
-    if (index === days.length) stop();
-  }, 1200);
-};
-render();
+newsTimeline = mountTimeline("news", {
+  steps: days.map((d) => ({ label: formatDay(d), caption: d.slice(0, 4) })),
+  initial: days.indexOf(day),
+  status: (i) => snapshots[days[i]].total + " of " + snapshots[lastDay].total + " sources published",
+  onSelect: (i) => {
+    if (newsTimeline) showDay(days[i]);
+    else render(); // Preserve the pinned source when opening a shared URL.
+  },
+});
 new ResizeObserver(draw).observe(get("chart"));

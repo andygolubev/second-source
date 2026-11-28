@@ -82,6 +82,13 @@ class ResearchTests(unittest.TestCase):
                 value["after"], dict(origins=0, documents=0, measurements=0)
             )
             self.assertEqual(len(value["candidates"]), 1)
+            source_map = value["source_map"]
+            self.assertEqual({hit["document"] for hit in source_map["discoveries"]}, {r["doc"]["id"] for r in value["leads"]})
+            matched = value["candidates"][0]["passage"]
+            self.assertEqual(source_map["matches"], [
+                {"document": matched["document"], "passage": matched["id"], "relation": "CANDIDATE_FOR"}
+            ])
+            self.assertFalse(source_map["links"])
             self.assertEqual(
                 {r["doc"]["status"] for r in value["leads"]},
                 {"Pending review", "Provider HTTP 503"},
@@ -119,6 +126,28 @@ class ResearchTests(unittest.TestCase):
                 for r in create_app(self.directory).test_client().get(url).json["runs"]
             },
         )
+
+    def test_map_links_require_a_link_in_the_matched_text(self):
+        text = "The [published study](https://example.org/study) examined the results."
+        def linked_page(url, key, payload):
+            if url.endswith("/search"):
+                return {"results": [{"url": "https://example.org/news", "title": "Test page"}]}
+            if url.endswith("/extract"):
+                return {"results": [{"url": payload["urls"][0], "raw_content": text + " [Unrelated](https://example.org/nav)"}]}
+            result = self.transport(url, key, payload)
+            candidate = json.loads(result["choices"][0]["message"]["content"])
+            candidate["candidates"][0]["quote"] = text
+            result["choices"][0]["message"]["content"] = json.dumps(candidate)
+            return result
+
+        self.app.config["PROVIDER_TRANSPORT"] = linked_page
+        result = self.client.post("/api/research", json={"request_id": self.run_id, "question": "A real link?"}).json
+        data = self.client.get("/api/" + result["case"] + "/view").json
+        passage_id = data["candidates"][0]["passage"]["id"]
+        self.assertEqual(data["source_map"]["links"], [
+            {"passage": passage_id, "url": "https://example.org/study", "label": "published study"}
+        ])
+        self.assertEqual(data["after"]["origins"], 0)
 
     def test_activity_is_visible_while_provider_call_is_running(self):
         started, resume = Event(), Event()
@@ -235,6 +264,7 @@ class ResearchTests(unittest.TestCase):
         v = self.client.get(base + "/view").json
         self.assertEqual(v["after"], dict(documents=1, measurements=1, origins=1))
         self.assertFalse(v["candidates"])
+        self.assertEqual(v["source_map"]["matches"][0]["relation"], "EXPRESSES")
         self.assertEqual(
             self.client.post(
                 base + "/review", json=dict(record, separate=True)

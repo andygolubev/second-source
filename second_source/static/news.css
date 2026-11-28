@@ -519,8 +519,14 @@ nav {
   margin-inline: 4px;
 }
 .nav-link.start {
-  margin-left: 12px;
-  font-weight: 600;
+  margin: 0 8px 0 0;
+  padding: 8px 13px;
+  background: #dbedab;
+  border-radius: 6px;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 650;
 }
 .source-export {
   font-size: 14px;
@@ -559,3 +565,7 @@ footer {
 .skip-nav:focus {
   top: 4px;
 }
+
+.map-guide { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+.time-label { font-size: 12px; color: var(--muted); }
+.stage-title { white-space: normal; }

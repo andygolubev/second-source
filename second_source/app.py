@@ -47,7 +47,7 @@ def create_app(directory=None, live=False):
         case = request.args.get("case", "elmo")
         if case in NEWS_CASES:
             return render_template("news.html", case=case, source_map=map_data(case))
-        return render_template("index.html")
+        return render_template("index.html", live_reader=bool(live_pattern.fullmatch(case)))
 
     @app.get("/api/cases")
     def cases():

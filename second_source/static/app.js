@@ -67,6 +67,16 @@ async function refresh() {
   state.claim = data.claim.id;
   byId = new Map(data.passages.map((r) => [r.passage.id, r]));
   const liveCase = data.investigation.kind === "Live";
+  document.body.classList.toggle("live-reader", liveCase);
+  const tools = $("evidence-tools");
+  if (tools.dataset.case !== state.case) {
+    tools.open = !liveCase;
+    tools.dataset.case = state.case;
+  }
+  $("evidence-tools-label").hidden = !liveCase;
+  const metricHome = liveCase ? $("live-metrics-slot") : $("headline").closest(".case-poster");
+  if ($("metrics").parentElement !== metricHome) metricHome.append($("metrics"));
+  $("live-finding").hidden = $("live-totals").hidden = !liveCase;
   const plainHeading = liveCase || data.wording.length > 0;
   $("headline").closest(".case-poster").classList.toggle("live-case", plainHeading);
   $("social-example").hidden = state.case === "social";
@@ -151,7 +161,7 @@ async function refresh() {
   if (data.frontier.length && !data.after.origins)
     $("map-note").textContent += " The six-hop traversal bound was reached.";
   if (liveCase && !data.paths.length && data.candidates.length)
-    $("map-note").textContent += " Open Sources to review matched passages.";
+    $("map-note").textContent += " Choose a page on the source map to review its passages.";
   const list = $("path-list");
   list.replaceChildren();
   for (const path of data.paths) {
@@ -178,7 +188,8 @@ async function refresh() {
   if (data.unresolved_paths.length) issues.append(el("h3", "Unresolved evidence paths"));
   for (const path of data.unresolved_paths)
     issues.append(el("p", path.reason + " · " + path.passages.join(" → ")));
-  renderSources(liveCase);
+  $("evidence-workspace").hidden = liveCase && !data.paths.length;
+  renderLiveMap(data);
   renderWording();
   for (const s of data.related)
     issues.append(el("p", "Related study with different scope · " + s.title));
@@ -239,62 +250,6 @@ function renderWording() {
     return item;
   }));
   show(edges.find((edge) => edge.claim === state.claim) || edges[0]);
-}
-function renderSources(liveCase) {
-  $("sources").hidden = !liveCase;
-  const jump = $("source-jump");
-  jump.hidden = !liveCase;
-  if (!liveCase) return;
-
-  const list = $("source-list");
-  const runs = data.runs || [];
-  const count = data.leads.length;
-  const pending = data.candidates.length;
-  jump.textContent = `${count} ${count === 1 ? "source" : "sources"} found` +
-    (pending ? ` · ${pending} ${pending === 1 ? "passage" : "passages"} to review` : "") + " ↓";
-  $("source-count").textContent = `${count} ${count === 1 ? "page" : "pages"} found`;
-  $("source-note").textContent = count
-    ? "Open a source to read the page, or expand its matched passages to review the attribution."
-    : runs.length
-      ? "No source pages are available. See search history for the outcome."
-      : "Run a search to discover source pages.";
-  $("search-history").hidden = !runs.length;
-  $("search-history").open = !count;
-  $("search-runs").replaceChildren(...runs.map((run) => el("li", `${run.status} · ${run.question}`)));
-
-  const editions = new Map();
-  for (const { doc } of data.leads) {
-    if (doc.content_group) editions.set(doc.content_group, (editions.get(doc.content_group) || 0) + 1);
-  }
-  list.replaceChildren(...data.leads.map(({ doc }) => {
-    const row = el("li");
-    const title = el("h3");
-    title.append(sourceLink(doc.url, `${doc.title} ↗`));
-    const status = el("span", doc.status);
-    status.className = "source-status";
-    const meta = el("div");
-    meta.className = "source-meta";
-    meta.append(el("span", doc.publisher), status);
-    row.append(title, meta);
-    if (editions.get(doc.content_group) > 1) row.append(el("small", "Retrieved text matches another source"));
-    const candidates = data.candidates.filter(({ passage }) => passage.document === doc.id);
-    if (candidates.length) {
-      const details = el("details");
-      details.append(el("summary", `${candidates.length} matched ${candidates.length === 1 ? "passage" : "passages"}`));
-      for (const { passage: p } of candidates) {
-        const block = el("article");
-        block.append(
-          el("h4", p.proposed_claim),
-          el("blockquote", `“${p.text}”`),
-          el("p", `${p.kind} · ${p.scope} · ${p.why}`),
-        );
-        if (state.live) block.append(button("Review attribution", () => openReview(p)));
-        details.append(block);
-      }
-      row.append(details);
-    }
-    return row;
-  }));
 }
 function sourceLink(url, title) {
   const a = el("a", title);
@@ -562,6 +517,7 @@ $("lookup").onsubmit = async (e) => {
             state.claim = m.claim;
             state.selected = m.id;
             await refresh();
+            if (openLivePassage?.(m.id)) return;
             if (!byId.has(m.id)) detail("Candidate passage", m.text);
             $("inspector").scrollIntoView({ block: "center" });
           }),
@@ -613,14 +569,15 @@ function showResearchActivity(steps) {
   }));
   list.scrollTop = list.scrollHeight;
 }
-$("research").onclick = () => openResearch(true);
+$("research").onclick = $("live-research").onclick = () => openResearch(true);
 $("new").onclick = () => openResearch(false);
 $("modal").addEventListener("cancel", (event) => {
   if (researchRunning) event.preventDefault();
 });
 $("view-investigation").onclick = () => {
   $("modal").close();
-  $("headline").focus();
+  $("live-map-title").focus();
+  $("live-map").scrollIntoView({block: "start"});
 };
 $("live-form").onsubmit = async (e) => {
   e.preventDefault();

@@ -1,3 +1,4 @@
+{% from 'timeline.html' import timeline %}
 <!doctype html>
 <html lang="en">
   <head>
@@ -5,6 +6,8 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>{{ source_map.investigation.title }} · Second Source</title>
     <link rel="stylesheet" href="/static/news.css" />
+    <link rel="stylesheet" href="/static/timeline.css" />
+    <script src="/static/timeline.js" defer></script>
     <script src="/static/news.js" defer></script>
   </head>
   <body>
@@ -12,21 +15,15 @@
     <header>
       <div class="wrap">
         <a class="brand" href="/"
-          ><svg viewBox="0 0 42 34" aria-hidden="true">
-            <g fill="none" stroke="#d5efa2" stroke-width="3">
-              <path
-                d="M6 17 H15 Q20 17 24 11 L27 7 H36 M15 17 Q20 17 24 23 L27 27 H36"
-              />
-              <circle cx="6" cy="17" r="4" fill="#29212e" />
-              <circle cx="36" cy="7" r="3.5" fill="#d5efa2" />
-              <circle cx="36" cy="27" r="3.5" fill="#d5efa2" />
-            </g></svg
-          >Second Source</a
+          ><img src="/static/images/source-mark.svg" width="36" height="32" alt="" />Second Source</a
         ><span class="meta">Prepared examples</span>
       </div>
     </header>
     <main class="wrap">
       <nav aria-label="Investigations">
+        <a class="nav-link start" id="new" href="/?case=metr&amp;new=1"
+          >+ New investigation</a
+        >
         <a
           class="tab"
           href="/?case=elmo"
@@ -41,9 +38,6 @@
           aria-current="{{ 'page' if case == 'star' else 'false' }}"
           >The chorizo star</a
         >
-        <a class="nav-link start" id="new" href="/?case=metr&amp;new=1"
-          >+ New investigation</a
-        >
         <a class="nav-link" href="/?case=metr">Evidence investigations</a>
       </nav>
       <h1 id="title" tabindex="-1">
@@ -54,9 +48,11 @@
       <div class="work">
         <section class="main" aria-label="Reporting map">
           <div class="topline">
-            <h2>Follow the source</h2>
+            <div><h2>Who picked up the story?</h2>
+              <p class="map-guide" id="map-guide"></p></div>
             <span class="stats" id="stats"></span>
           </div>
+          {{ timeline('news', 'Publication timeline') }}
           <div class="chart" id="chart">
             <svg id="lines" aria-hidden="true"></svg>
             <div class="stage">
@@ -64,26 +60,17 @@
               <div id="tweets" class="stack"></div>
             </div>
             <div class="stage">
-              <span class="stage-title">Newsroom stories</span>
+              <span class="stage-title">Stories citing a post</span>
               <div id="reports" class="stack"></div>
             </div>
             <div class="stage">
-              <span class="stage-title">Republished on</span>
+              <span class="stage-title">Sites carrying the same story</span>
               <div class="stack">
                 <div id="editions"></div>
                 <span class="empty" id="waiting" hidden></span>
               </div>
             </div>
             <div id="tip" class="tip" hidden></div>
-          </div>
-          <div class="bar tools">
-            <button class="play" id="play">▶ Replay</button>
-            <div
-              class="days"
-              id="days"
-              aria-label="Show sources published through a date"
-            ></div>
-            <span class="status" id="status" role="status"></span>
           </div>
         </section>
         <aside id="inspector">

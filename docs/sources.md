@@ -14,6 +14,12 @@ IDs, exact short excerpts and original annotations are in [the fixture](../fixtu
 
 The synthetic case uses invented tools, tasks, documents and example.org addresses to exercise counting edge cases. Live cases contain discovered metadata, bounded quotations, review decisions and status information. Provider response bodies and full article text stay outside the stores.
 
+## Bluesky quote-posts
+
+On November 26, 2026, we checked three public records through Bluesky’s public API. The two July 12 posts both embed the July 10 METR record. The fixture preserves the embedded record URI and content identifier (CID), UTC timestamps, short excerpts and public links. Its two branches are selected examples. The meaning-change labels are editorial readings of the visible words. [Original METR post](https://bsky.app/profile/metr.org/post/3ltn3t3amms2x) · [Job-performance wording](https://bsky.app/profile/rogueren.net/post/3ltqhc5ct522v) · [Test-specific wording](https://bsky.app/profile/elsieyork.bsky.social/post/3ltqzr5wlnc2l)
+
+Each passage expresses a scoped claim. `QUOTES_POST` points from a later passage to the passage in the embedded record. The import checks the URI, CID and highlighted text. Relate traverses these edges around the selected claim for the comparison. Only the timing claim has an evidence path to the METR trial. The scope-preserving quote attributes its qualitative result to METR. The broader job-performance wording has a social link and zero verified origins in this case.
+
 ## Tools and assistance
 
 Codex substantially assisted with planning, implementation, source inspection, test development and documentation. OpenSpec tracked the change. Relate runs all graph queries. Flask and Waitress serve the reader, Pydantic validates inference output, and Playwright exercises the UI. Optional live research uses Tavily and Nebius Token Factory. The paper-trail illustration was generated with OpenAI ImageGen. The interface uses Inter and Barlow Condensed. These fonts and STIX Two Text are bundled under the included SIL Open Font Licenses. [Font licenses](../second_source/static/fonts/) · [Relate SDK](https://github.com/relatedb/relate) · [OpenSpec](https://github.com/Fission-AI/OpenSpec)

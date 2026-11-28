@@ -9,11 +9,12 @@ import tempfile
 import unicodedata
 import uuid
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from threading import Lock
 from typing import Annotated, Literal
 from urllib.error import HTTPError
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import urljoin, urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from flask import abort, jsonify, request
@@ -86,6 +87,20 @@ def identity(*parts):
     return hashlib.sha256(json.dumps(parts, ensure_ascii=False).encode()).hexdigest()[
         :32
     ]
+
+
+def estimated_page_day(value):
+    """Tavily may report either a publication date or a last update."""
+    if not isinstance(value, str) or len(value) > 100:
+        return None
+    try:
+        date = datetime.fromisoformat(value)
+    except ValueError:
+        try:
+            date = parsedate_to_datetime(value)
+        except (TypeError, ValueError, OverflowError):
+            return None
+    return date.date().isoformat()
 
 
 def urlkey(url):
@@ -214,6 +229,21 @@ def extract_candidates(text, doc, question, key, send):
     return matched, rejected
 
 
+def matched_links(quote, page_url):
+    """Read explicit Markdown links in the verified quote without fetching their targets."""
+    links = {}
+    for label, target in re.findall(r"(?<!!)\[([^\]\n]{1,250})\]\(([^\s()]+)\)", quote):
+        if target.startswith("#"):
+            continue
+        try:
+            url = urlkey(urljoin(page_url, target))
+        except ValueError:
+            continue
+        if url and url != urlkey(page_url):
+            links[url] = label
+    return links
+
+
 def research(path, claim, question, run, credentials, activity, send=post):
     tv, nb = credentials
     budget = limit("RESEARCH_PAGES", 3, 8)
@@ -233,7 +263,7 @@ def research(path, claim, question, run, credentials, activity, send=post):
         response = send(
             "https://api.tavily.com/search",
             tv,
-            dict(query=question, max_results=budget, search_depth="basic"),
+            dict(query=question, max_results=budget, search_depth="basic", include_published_date=True),
         )
         results = response.get("results")
         if not isinstance(results, list):
@@ -283,6 +313,9 @@ def research(path, claim, question, run, credentials, activity, send=post):
                 )
                 if known:
                     doc.update(known)
+                estimated = estimated_page_day(item.get("published_date"))
+                if estimated and not doc.get("date"):
+                    doc["estimated_page_date"] = estimated
                 if canonical:
                     doc["canonical"] = canonical
                 document(db, doc)
@@ -363,6 +396,14 @@ def research(path, claim, question, run, credentials, activity, send=post):
                             status="Quotation matched · interpretation pending",
                         )
                         passage(db, p, doc["publisher"], verified=False)
+                        for url, label in matched_links(c.quote, doc["url"]).items():
+                            target = identity("WebReference", url)
+                            node(db, "WebReference", {"id": target, "url": url})
+                            db.execute(
+                                "MATCH (p:Passage {id:$passage}), (u:WebReference {id:$target}) "
+                                "MERGE (p)-[l:LINKS_TO]->(u) SET l.label=$label",
+                                {"passage": p["id"], "target": target, "label": label},
+                            )
                     node(
                         db,
                         "Lead",

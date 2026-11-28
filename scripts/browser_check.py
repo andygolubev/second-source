@@ -12,8 +12,40 @@ from second_source.graph import connection, counts, filters
 from second_source.news import news_view
 
 
+def seed_pending_search(directory):
+    case = "live-" + "a" * 32
+    with connection(Path(directory) / (case + ".rl")) as db:
+        db.execute("""
+            CREATE (:Investigation {id:$case,kind:'Live',title:'Timing search'}),
+                (c:Claim {id:'claim',title:'Timing search',scope:'Test tasks',kind:'Question'}),
+                (r:Run {id:'run',claim:'claim',question:'Timing search',status:'Completed'}),
+                (hit:Discovery {id:'hit',retrieved:'2026-01-01T11:00:00Z'}),
+                (d:Document {id:'page',publisher:'example.org',title:'A timing result',url:'https://example.org/page'}),
+                (lead:Lead {id:'lead',status:'Pending review'}),
+                (p:Passage {id:'quote',document:'page',text:'The sample took longer.',why:'A reported result'}),
+                (p2:Passage {id:'quote2',claim:'claim',document:'page',publisher:'example.org',text:'The article credits the time log.'}),
+                (origin:Document {id:'log',publisher:'log.example',title:'The time log',url:'https://log.example/entry'}),
+                (q:Passage {id:'record',claim:'claim',document:'log',publisher:'log.example',text:'Our log recorded the time.',why:'Original timed observations.'}),
+                (missing:Document {id:'missing',publisher:'missing.example',title:'Unavailable page',url:'https://missing.example/page'}),
+                (:Claim {id:'empty',title:'Z empty search',scope:'Another question',kind:'Empty'}),
+                (r)-[:FOUND]->(:Discovery {id:'hit2',retrieved:'2026-01-01T11:01:00Z'})-[:IDENTIFIES]->(origin),
+                (r)-[:FOUND]->(:Discovery {id:'hit3',retrieved:'2026-01-01T11:02:00Z'})-[:IDENTIFIES]->(missing),
+                (c)<-[:LEAD_FOR]-(:Lead {status:'Reviewed'})-[:DISCOVERED]->(origin),
+                (c)<-[:LEAD_FOR]-(:Lead {status:'Provider HTTP 503'})-[:DISCOVERED]->(missing),
+                (p2)-[:IN_DOCUMENT]->(d),(p2)-[:EXPRESSES]->(c),(p2)-[:ATTRIBUTES_TO]->(q),
+                (q)-[:IN_DOCUMENT]->(origin),(q)-[:EXPRESSES]->(c),
+                (q)-[:REPORTS]->(m:Measurement {id:'timing',title:'Duration'}),
+                (m)-[:USES]->(:Origin {id:'observations',title:'Time log'}),(m)-[:FROM_STUDY]->(:Study {id:'trial',title:'Timing study'}),
+                (r)-[:FOUND]->(hit)-[:IDENTIFIES]->(d),
+                (lead)-[:LEAD_FOR]->(c),(lead)-[:DISCOVERED]->(d),
+                (p)-[:IN_DOCUMENT]->(d),(p)-[:CANDIDATE_FOR]->(c)
+        """, {"case": case})
+    return case
+
+
 def main():
     with TemporaryDirectory() as tmp, sync_playwright() as pw:
+        pending_case = seed_pending_search(tmp)
         server = make_server("127.0.0.1", 0, create_app(tmp))
         Thread(target=server.serve_forever, daemon=True).start()
         browser = pw.chromium.launch(
@@ -101,6 +133,41 @@ def main():
         expect(page.locator(".metric strong")).to_have_text(["2", "1", "1"])
         page.select_option("#case", "star")
         expect(page.locator("#stats")).to_contain_text("10 copies")
+        page.goto(f"http://127.0.0.1:{server.server_port}/?case={pending_case}")
+        expect(page.locator("#live-map-title")).to_be_visible()
+        expect(page.locator("#live-map-pages button")).to_have_count(3)
+        expect(page.locator("#live-totals")).to_contain_text("3 matching passages")
+        expect(page.locator("#live-origin")).to_have_text("1 verified origin supports this claim.")
+        expect(page.locator("#live-map-lines path")).to_have_count(1)
+        expect(page.locator("#reader-passage")).to_contain_text("Attribution needs review")
+        expect(page.locator("#reader-passage blockquote")).to_have_text("“The sample took longer.”")
+        page.get_by_role("button", name="Read passage 2 of 2").focus()
+        page.keyboard.press("Enter")
+        expect(page.locator("#reader-passage")).to_contain_text("Attribution reviewed")
+        page.get_by_role("button", name="Read the passage from log.example").click()
+        expect(page.locator("#reader-passage blockquote")).to_have_text("“Our log recorded the time.”")
+        expect(page.locator("#reader-link")).to_have_attribute("href", "https://log.example/entry")
+        page.get_by_role("button", name="missing.example", exact=False).click()
+        expect(page.locator("#reader-passage")).to_contain_text("Provider HTTP 503")
+        page.locator("#live-map-play").click()
+        expect(page.locator("#live-map-pages button:visible")).to_have_count(1)
+        expect(page.locator("#live-map-pages button:visible")).to_have_count(3, timeout=6000)
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.get_by_role("button", name="example.org", exact=False).click()
+        expect(page.locator("#live-map-detail")).to_be_focused()
+        expect(page.locator("#reader-article")).to_have_text("A timing result")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.locator("#evidence-tools-label").click()
+        page.select_option("#exclude", '["studies","trial"]')
+        expect(page.locator("#live-origin")).to_have_text("No verified origin found in this investigation.")
+        page.click("#restore")
+        expect(page.locator("#live-origin")).to_have_text("1 verified origin supports this claim.")
+        page.select_option("#claim", "empty")
+        expect(page.locator("#live-map-empty")).to_be_visible()
+        expect(page.locator("#live-map-layout")).to_be_hidden()
+        page.select_option("#case", "metr")
+        expect(page.locator("#evidence-tools-label")).to_be_hidden()
+        expect(page.locator("#network")).to_be_visible()
         assert not errors, errors
         browser.close()
         server.shutdown()

@@ -35,6 +35,10 @@ The prepared application runs locally with the official embedded Relate 1.2.0 wh
 | Live provider smoke | Posted the scoped METR question to `/api/research` using a temporary live store and budgets of one search, one page and one model call per attempt. Tavily Search and Extract returned the METR page. DeepSeek R1 0528 returned HTTP 404 and was absent from the account’s model list. Qwen3 30B Instruct returned three matching candidates in one run after an earlier 20-second timeout. Repeats exposed occasional quotation mismatches, so the importer now keeps matching candidates and records individual verification failures. The final run with the new default model and 35-second timeout kept two candidates, rejected one, counted zero verified origins and preserved the two pending candidates on reopen. The expanded 12-test suite passed. |
 | OpenSpec | `openspec validate build-second-source --strict` passed using CLI 2.1.1. Proposal, design, three capability deltas and the task list remain together for review. |
 
+## Live source reader
+
+On November 28, 2026 the desktop and touch browser checks opened an existing local search and compared all seven displayed passages across three pages with the Relate API. The investigation had zero verified origins. The repeatable browser fixture exercises keyboard passage selection, a reviewed credit to another page, a failed retrieval, an empty search, discovery replay and an exclusion that removes and restores a verified origin. Run `BROWSER_PATH=/opt/brave.com/brave/brave make browser` on this machine. The fixture uses a private local store.
+
 ## Measured workload
 
 `make benchmark` generated 120 reporting documents with fan-out and chains up to five attribution hops, sharing 12 measurements and 12 origins. On the native Linux aarch64 development VM with CPython 3.13.5, Relate 1.2.0 stored 274 nodes and 504 edges in 237,568 bytes. Across 31 warm executions of the distinct measurement/origin query, median wall time was 2.27 ms, minimum 2.16 ms and maximum 8.01 ms. These figures describe this fixture and process only. The benchmark prints the plan and timings on each run.
