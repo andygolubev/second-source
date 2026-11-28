@@ -49,7 +49,21 @@ Relate traverses passage attribution, groups measurements and collections using 
 4. The source map shows how many pages were found and how many reviewed documents, measurements and verified origins support the claim. Cards sit at their publication date on a left-to-right timeline. Estimated dates are labeled, and pages with unknown dates stay together under **Date unknown**. Tap a card to read a passage, inspect its attribution and trace it to a measurement or collection. Use **Set aside** to challenge reviewed support, **Restore baseline** to undo the exclusion, or **Download .rl** to save the case. Page details retain retrieval times. Search history records run outcomes.
 5. Open **Review attribution** on a quotation match. Check the document, claim, method and population. Identify its source passage or measurement, or name a study, result and collection with a written justification. Claiming a new origin requires explicit confirmation of separate collection. Leave ambiguous candidates pending.
 
-Defaults per live investigation are 2 searches, 3 extracted pages and 3 model calls. Set `RESEARCH_SEARCHES` (1–5), `RESEARCH_PAGES` (1–8), `RESEARCH_MODEL_CALLS` (1–8) and `RESEARCH_TIMEOUT` (1–60 seconds per request, default 35). `NEBIUS_MODEL` defaults to `Qwen/Qwen3-30B-A3B-Instruct-2507`, which passed JSON extraction on the METR page in a live smoke test. Choose a Token Factory chat model supporting JSON output when overriding it. Search failures and budget exhaustion are recorded. Each user launch has an idempotency key. The backend never automatically retries a paid call. [Tavily Search](https://docs.tavily.com/documentation/api-reference/endpoint/search) · [Tavily Extract](https://docs.tavily.com/documentation/api-reference/endpoint/extract) · [Token Factory JSON mode](https://docs.tokenfactory.nebius.com/ai-models-inference/json)
+A live search gets a shortlist and checks one source at a time. A Token Factory research planner compares the remaining leads with passages already in Relate. It can select the next page, stop with cited passages that address the question, or stop with an unresolved gap. The map explains the stop. Open **Page details** to see why a page was selected. Source counts include only pages admitted for reading. Quotation matches still need human attribution review.
+
+**Five live sources per investigation is a hard ceiling**, including follow-ups and pages that failed retrieval. Previously saved cases and prepared reference material are preserved. The lifetime page-read budget also counts retries. There is one shortlist search per launch. Defaults are:
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `RESEARCH_PAGES` | 5 | Maximum live sources and page reads, configurable down to 1 |
+| `RESEARCH_SEARCHES` | 2 | Web searches across launches, 1–5 |
+| `NEBIUS_PLANNER_MODEL` | `deepseek-ai/DeepSeek-V4-Pro-0813` | Choose the next shortlisted source or explain a stop |
+| `RESEARCH_PLANNER_CALLS` | 7 | Planning calls across launches, 1–10 |
+| `NEBIUS_MODEL` | `Qwen/Qwen3-30B-A3B-Instruct-2507` | Extract candidate quotations |
+| `RESEARCH_MODEL_CALLS` | 5 | Quotation checks across launches, 1–5 |
+| `RESEARCH_TIMEOUT` | 35 | Seconds per provider request, 1–60 |
+
+Each launch has an idempotency key. An invalid planner decision or a provider failure produces a visible outcome and preserves completed page imports. Paid calls have no automatic retries. [Tavily Search](https://docs.tavily.com/documentation/api-reference/endpoint/search) · [Tavily Extract](https://docs.tavily.com/documentation/api-reference/endpoint/extract) · [Token Factory structured output](https://docs.tokenfactory.nebius.com/ai-models-inference/json)
 
 ## Verify
 

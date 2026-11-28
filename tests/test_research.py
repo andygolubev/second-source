@@ -56,7 +56,12 @@ class ResearchTests(unittest.TestCase):
                     }
                 ]
             }
-        doc = json.loads(payload["messages"][1]["content"])["document"]
+        context = json.loads(payload["messages"][1]["content"])
+        if "remaining_sources" in context:
+            decision = dict(action="read", source=next(iter(context["remaining_sources"])),
+                            passages=[], reason="Check the remaining reporting for the source.")
+            return {"choices": [{"message": {"content": json.dumps(decision)}}]}
+        doc = context["document"]
         obj = dict(
             document=doc,
             quote="the fictional trial took more time.",
@@ -104,7 +109,7 @@ class ResearchTests(unittest.TestCase):
 
         check(self.client)
         self.client.post("/api/research", json=payload)
-        self.assertEqual(len(self.calls), 4)
+        self.assertEqual(len(self.calls), 6)
         check(create_app(self.directory).test_client())
         case = response.json["case"]
         self.client.post(
@@ -158,7 +163,7 @@ class ResearchTests(unittest.TestCase):
         started, resume = Event(), Event()
 
         def delayed_transport(url, key, payload):
-            if url.endswith("/completions"):
+            if url.endswith("/completions") and payload["response_format"]["type"] == "json_object":
                 started.set()
                 if not resume.wait(5):
                     raise AssertionError("Timed out waiting for progress client")
@@ -182,14 +187,14 @@ class ResearchTests(unittest.TestCase):
                 activity = response.json["activity"]
                 self.assertEqual(
                     [(step["service"], step["state"]) for step in activity],
-                    [("Tavily", "done"), ("Tavily", "done"), ("Nebius", "running")],
+                    [("Tavily", "done"), ("Nebius", "done"), ("Tavily", "done"), ("Nebius", "running")],
                 )
                 self.assertEqual(activity[-1]["detail"], "example.org · Page A")
                 self.assertNotIn("test fixture", response.get_data(as_text=True))
             finally:
                 resume.set()
             final = pending.result(5).json
-        self.assertEqual(final["activity"][-2]["result"], "Candidates for review: 1")
+        self.assertIn("Candidates for review: 1", [s["result"] for s in final["activity"]])
         self.assertEqual(final["activity"][-1]["state"], "unresolved")
         self.assertEqual(final["activity"][-1]["result"], "Provider HTTP 503")
         self.assertEqual(self.client.get(url).json["activity"], [])
@@ -243,11 +248,163 @@ class ResearchTests(unittest.TestCase):
             )
             self.assertEqual(second.status_code, 200)
             runs = self.client.get("/api/" + first["case"] + "/view").json["runs"]
-            self.assertIn(
-                "Search budget exhausted for this investigation",
-                {r["status"] for r in runs},
-            )
+            self.assertEqual(runs[0]["stop_kind"], "limit")
+            self.assertIn("1 live source", runs[0]["stop_reason"])
             self.assertEqual(len(self.calls), 3)
+
+    def adaptive_search(self, decide, run_id):
+        read = []
+
+        def transport(url, key, payload):
+            if url.endswith("/search"):
+                self.assertLessEqual(payload["max_results"], 5)
+                return {
+                    "results": [
+                        {
+                            "url": f"https://example.org/report-{i}",
+                            "title": f"Report {i}",
+                        }
+                        for i in range(1, 9)
+                    ]
+                }
+            if url.endswith("/extract"):
+                read.extend(payload["urls"])
+            if payload.get("response_format", {}).get("type") == "json_schema":
+                context = json.loads(payload["messages"][1]["content"])
+                choice = decide(context)
+                return {"choices": [{"message": {"content": json.dumps(choice)}}]}
+            return self.transport(url, key, payload)
+
+        self.app.config["PROVIDER_TRANSPORT"] = transport
+        result = self.client.post(
+            "/api/research",
+            json=dict(question="Which report measured the timing?", request_id=run_id),
+        )
+        self.assertEqual(result.status_code, 200)
+        case = result.json["case"]
+        return case, self.client.get("/api/" + case + "/view").json, read
+
+    def test_planner_can_stop_at_one_two_or_four_and_cite_actual_passages(self):
+        for n in (1, 2, 4):
+            with self.subTest(n=n):
+
+                def decide(context, target=n):
+                    quotes = context["passages"]
+                    if len(quotes) >= target:
+                        return dict(
+                            action="enough",
+                            source="",
+                            passages=[next(iter(quotes))],
+                            reason="The selected report gives the timing and population.",
+                        )
+                    return dict(
+                        action="read",
+                        source=next(reversed(context["remaining_sources"])),
+                        passages=[],
+                        reason="Check the methods in this report.",
+                    )
+
+                case, view, read = self.adaptive_search(decide, str(n) * 32)
+                self.assertEqual(len(read), n)
+                self.assertTrue(read[0].endswith("report-5"))
+                self.assertEqual(len(view["leads"]), n)
+                self.assertEqual(len(view["source_map"]["discoveries"]), n)
+                self.assertEqual(view["after"]["origins"], 0)
+                run = view["runs"][0]
+                self.assertEqual(run["stop_kind"], "enough")
+                self.assertEqual(len(run["passages"]), 1)
+                self.assertIn(
+                    run["passages"][0], {c["passage"]["id"] for c in view["candidates"]}
+                )
+                reopened = (
+                    create_app(self.directory)
+                    .test_client()
+                    .get("/api/" + case + "/view")
+                    .json
+                )
+                self.assertEqual(reopened["runs"], view["runs"])
+
+    def test_five_source_ceiling_survives_override_restart_and_follow_up(self):
+        import os
+
+        def more(context):
+            return dict(
+                action="read",
+                source=next(iter(context["remaining_sources"])),
+                passages=[],
+                reason="The original collection is still unclear.",
+            )
+
+        with patch.dict(
+            os.environ, {"RESEARCH_PAGES": "99", "RESEARCH_MODEL_CALLS": "99"}
+        ):
+            case, view, read = self.adaptive_search(more, "b" * 32)
+            self.assertEqual(len(read), 5)
+            self.assertEqual(len(view["leads"]), 5)
+            self.assertEqual(view["runs"][0]["stop_kind"], "limit")
+            reopened = create_app(self.directory, live=True)
+            reopened.config["PROVIDER_TRANSPORT"] = lambda *args: self.fail(
+                "Paid call beyond source cap"
+            )
+            client = reopened.test_client()
+            client.post(
+                "/api/research",
+                json=dict(question="One more?", case=case, request_id="c" * 32),
+            )
+            self.assertEqual(len(client.get("/api/" + case + "/view").json["leads"]), 5)
+
+    def test_planner_cannot_fetch_an_invented_url_or_claim_unmatched_evidence(self):
+        for i, invalid in enumerate(
+            [
+                dict(action="read", source="unknown", passages=[], reason="Read it."),
+                dict(
+                    action="enough",
+                    source="",
+                    passages=["Q1"],
+                    reason="Answered by a snippet.",
+                ),
+                dict(
+                    action="enough",
+                    source="",
+                    passages=[],
+                    reason="No citation needed.",
+                ),
+            ]
+        ):
+            _, view, read = self.adaptive_search(lambda _, reply=invalid: reply, str(i) * 32)
+            self.assertEqual(read, [])
+            self.assertEqual(view["leads"], [])
+            self.assertEqual(view["runs"][0]["stop_kind"], "error")
+            self.assertEqual(view["after"]["origins"], 0)
+        _, view, read = self.adaptive_search(
+            lambda _: dict(
+                action="no_useful_lead",
+                source="",
+                passages=[],
+                reason="The remaining leads concern another study.",
+            ),
+            "e" * 32,
+        )
+        self.assertFalse(read)
+        self.assertEqual(view["runs"][0]["stop_kind"], "no_useful_lead")
+
+    def test_planner_failure_keeps_checked_page_and_stops_spending(self):
+        def decide(context):
+            if context["passages"]:
+                raise ResearchError("Provider HTTP 503")
+            return dict(
+                action="read", source="S2", passages=[], reason="Check the original."
+            )
+
+        _, view, read = self.adaptive_search(decide, "f" * 32)
+        self.assertEqual(len(read), 1)
+        self.assertEqual(len(view["candidates"]), 1)
+        self.assertEqual(view["runs"][0]["stop_kind"], "error")
+        self.assertIn("503", view["runs"][0]["stop_reason"])
+        self.assertEqual(
+            view["source_map"]["discoveries"][0]["selection_reason"],
+            "Check the original.",
+        )
 
     def test_manual_review_is_atomic(self):
         response = self.client.post(
@@ -316,7 +473,7 @@ class ResearchTests(unittest.TestCase):
     def test_research_preserves_valid_candidates_from_mixed_response(self):
         def mixed_transport(url, key, payload):
             result = self.transport(url, key, payload)
-            if url.endswith("/completions"):
+            if url.endswith("/completions") and payload["response_format"]["type"] == "json_object":
                 message = result["choices"][0]["message"]
                 valid = json.loads(message["content"])["candidates"][0]
                 message["content"] = json.dumps(

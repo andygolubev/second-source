@@ -19,15 +19,19 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from flask import abort, jsonify, request
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
+from .planner import decide
 from .graph import (
     LOCK,
     build,
     catalog,
     connection,
+    counts,
     document,
     edge,
+    filters,
     node,
     passage,
+    query,
     rows,
     transaction,
 )
@@ -171,11 +175,14 @@ def post(url, key, payload):
         ) from None
 
 
-def consume(db, kind, maximum):
-    used = rows(
+def calls_used(db, kind):
+    return rows(
         db, "MATCH (u:Invocation {kind:$kind}) RETURN count(u) AS used", kind=kind
     )[0]["used"]
-    if used >= maximum:
+
+
+def consume(db, kind, maximum):
+    if calls_used(db, kind) >= maximum:
         raise ResearchError(
             kind.capitalize() + " budget exhausted for this investigation"
         )
@@ -244,187 +251,324 @@ def matched_links(quote, page_url):
     return links
 
 
-def research(path, claim, question, run, credentials, activity, send=post):
+def read_page(path, doc, claim, question, credentials, activity, send, model_limit):
     tv, nb = credentials
-    budget = limit("RESEARCH_PAGES", 3, 8)
+    docid = doc["id"]
+    leadid = identity(claim, docid)
+    source = f"{urlsplit(doc['url']).hostname} · {doc['title']}"
+    activity.start("Tavily", "Reading the page", source)
+    result = send(
+        "https://api.tavily.com/extract",
+        tv,
+        {"urls": [doc["url"]], "extract_depth": "basic"},
+    )
+    extracted = next(
+        (
+            r
+            for r in result.get("results", [])
+            if isinstance(r, dict) and urlkey(r.get("url")) == urlkey(doc["url"])
+        ),
+        {},
+    )
+    raw = extracted.get("raw_content")
+    if not isinstance(raw, str) or len(norm(raw)) < 40:
+        raise ResearchError("Unresolved · insufficient page text")
+    activity.finish("Page text retrieved")
+    activity.start("Nebius", "Checking quotations", source)
     with connection(path) as db:
-        if rows(db, "MATCH (r:Run {id:$run}) RETURN r.status AS status", run=run):
-            return "This request already ran"
+        consume(db, "model", model_limit)
+    candidates, rejected = extract_candidates(raw[:16000], docid, question, nb, send)
+    status = "Pending review" if candidates else "Unresolved · no relevant passage"
+    if rejected:
+        status += f" · {rejected} failed source or quote verification"
+    with connection(path) as db, transaction(db):
         node(
-            db, "Run", dict(id=run, claim=claim, question=question, status="Searching")
+            db,
+            "Document",
+            dict(id=docid, content_group=identity(norm(raw))),
         )
-        try:
-            consume(db, "search", limit("RESEARCH_SEARCHES", 2, 5))
-        except ResearchError as exc:
-            node(db, "Run", dict(id=run, status=str(exc)))
-            return str(exc)
-    activity.start("Tavily", "Searching the web")
+        for c in candidates:
+            p = dict(
+                id=identity(claim, docid, norm(c.quote), c.claim),
+                claim=claim,
+                document=docid,
+                text=c.quote,
+                why=c.attribution,
+                proposed_attribution=c.attribution,
+                scope=c.scope,
+                proposed_claim=c.claim,
+                kind=c.kind,
+                fingerprint=identity(norm(c.quote)),
+                status="Quotation matched · interpretation pending",
+            )
+            passage(db, p, doc["publisher"], verified=False)
+            for url, label in matched_links(c.quote, doc["url"]).items():
+                target = identity("WebReference", url)
+                node(db, "WebReference", {"id": target, "url": url})
+                db.execute(
+                    "MATCH (p:Passage {id:$passage}), (u:WebReference {id:$target}) "
+                    "MERGE (p)-[l:LINKS_TO]->(u) SET l.label=$label",
+                    {"passage": p["id"], "target": target, "label": label},
+                )
+        node(
+            db,
+            "Lead",
+            dict(id=leadid, status=status),
+        )
+    result = f"Candidates for review: {len(candidates)}"
+    if rejected:
+        result += f" · Failed source or quote verification: {rejected}"
+    activity.finish(result)
+
+
+def shortlist_pages(db, claim, results):
+    known = {}
+    for doc in catalog(db, "Document"):
+        url = urlkey(doc["url"])
+        known[url] = doc
+        canonical = urlkey(doc.get("canonical"))
+        if canonical and urlsplit(canonical).netloc == urlsplit(url).netloc:
+            known[canonical] = doc
+    completed = {
+        r["document"]
+        for r in rows(
+            db,
+            "MATCH (:Claim {id:$claim})<-[:LEAD_FOR]-(l:Lead)-[:DISCOVERED]->(d:Document) "
+            "WHERE l.status STARTS WITH 'Pending review' OR l.status STARTS WITH 'Reviewed' RETURN d.id AS document",
+            claim=claim,
+        )
+    }
+    pages = {}
+    for item in results:
+        if not isinstance(item, dict) or not (url := urlkey(item.get("url"))):
+            continue
+        canonical = urlkey(item.get("canonical_url"))
+        edition = (
+            canonical
+            if canonical and urlsplit(url).netloc == urlsplit(canonical).netloc
+            else url
+        )
+        doc = known.get(url) or known.get(edition)
+        if not doc:
+            doc = dict(
+                id=identity(edition),
+                url=item["url"],
+                publisher=urlsplit(url).hostname,
+                title=str(item.get("title") or url)[:400],
+            )
+        known[url] = known[edition] = doc
+        if doc["id"] in completed:
+            continue
+        if canonical:
+            doc["canonical"] = canonical
+        estimated = estimated_page_day(item.get("published_date"))
+        if estimated and not doc.get("date"):
+            doc["estimated_page_date"] = estimated
+        page = pages.setdefault(
+            doc["id"],
+            {"doc": doc, "urls": {}, "snippet": str(item.get("content") or "")[:500]},
+        )
+        page["urls"][item["url"]] = canonical
+    return {f"S{i}": page for i, page in enumerate(pages.values(), 1)}
+
+
+def admit_page(db, page, claim, run, page_limit, selection_reason):
+    # Reserve the read and publish exactly one selected edition in the same transaction.
+    consume(db, "page", page_limit)
+    now = datetime.now(timezone.utc).isoformat()
+    doc = page["doc"]
+    doc.setdefault("retrieved", now)
+    document(db, doc)
+    for original, canonical in page["urls"].items():
+        hit = identity(run, original)
+        node(
+            db,
+            "Discovery",
+            dict(
+                id=hit,
+                url=original,
+                canonical=canonical,
+                retrieved=now,
+                selection_reason=selection_reason,
+            ),
+        )
+        edge(db, "Run", run, "FOUND", "Discovery", hit)
+        edge(db, "Discovery", hit, "IDENTIFIES", "Document", doc["id"])
+    lead = identity(claim, doc["id"])
+    node(
+        db,
+        "Lead",
+        dict(id=lead, document=doc["id"], claim=claim, status="Awaiting extraction"),
+    )
+    edge(db, "Lead", lead, "LEAD_FOR", "Claim", claim)
+    edge(db, "Lead", lead, "DISCOVERED", "Document", doc["id"])
+
+
+def capacity(db, page_limit, model_limit):
+    admitted = rows(
+        db, "MATCH (:Lead)-[:DISCOVERED]->(d:Document) RETURN count(DISTINCT d.id) AS n"
+    )[0]["n"]
+    if admitted >= page_limit:
+        return (
+            0,
+            f"This investigation reached its limit of {page_limit} live source{'s' if page_limit != 1 else ''}.",
+        )
+    reads = page_limit - calls_used(db, "page")
+    if reads <= 0:
+        return 0, "The page-read budget was used, including unsuccessful attempts."
+    checks = model_limit - calls_used(db, "model")
+    if checks <= 0:
+        return 0, "The quotation-check budget was used."
+    return min(page_limit - admitted, reads, checks), ""
+
+
+def research(path, claim, question, run, credentials, activity, send=post):
+    page_limit = limit("RESEARCH_PAGES", 5, 5)
+    model_limit = limit("RESEARCH_MODEL_CALLS", 5, 5)
+    planner_limit = limit("RESEARCH_PLANNER_CALLS", 7, 10)
+    with connection(path) as db:
+        existing = rows(
+            db, "MATCH (r:Run {id:$run}) RETURN r.status AS status", run=run
+        )
+        if existing:
+            return existing[0]["status"]
+        node(
+            db,
+            "Run",
+            dict(
+                id=run,
+                claim=claim,
+                question=question,
+                status="Searching",
+                started=datetime.now(timezone.utc).isoformat(),
+            ),
+        )
+    status = "Completed"
+    stop_kind = "exhausted"
+    stop_passages = []
     try:
+        with connection(path) as db:
+            slots, reason = capacity(db, page_limit, model_limit)
+            if not slots:
+                node(
+                    db,
+                    "Run",
+                    dict(id=run, status=status, stop_reason=reason, stop_kind="limit"),
+                )
+                activity.start("Investigation", "Checking the investigation limit")
+                activity.finish(reason)
+                return status
+            activity.start("Tavily", "Searching the web")
+            consume(db, "search", limit("RESEARCH_SEARCHES", 2, 5))
         response = send(
             "https://api.tavily.com/search",
-            tv,
-            dict(query=question, max_results=budget, search_depth="basic", include_published_date=True),
+            credentials[0],
+            dict(
+                query=question,
+                max_results=page_limit,
+                search_depth="basic",
+                include_published_date=True,
+            ),
         )
         results = response.get("results")
         if not isinstance(results, list):
             raise ResearchError("Invalid response from web search")
-        found = {}
-        with connection(path) as db, transaction(db):
-            by_url = {urlkey(d["url"]): d for d in catalog(db, "Document")}
-            for item in results[:budget]:
-                if not isinstance(item, dict):
-                    continue
-                original = item.get("url")
-                canonical = urlkey(item.get("canonical_url"))
-                url = urlkey(original)
-                if not url:
-                    continue
-                edition = (
-                    canonical
-                    if canonical and urlsplit(canonical).netloc == urlsplit(url).netloc
-                    else url
-                )
-                known = by_url.get(url) or by_url.get(edition)
-                docid = known["id"] if known else identity(edition)
-                retrieved = datetime.now(timezone.utc).isoformat()
-                discovery_id = identity(run, original)
-                node(
+        with connection(path) as db:
+            pool = shortlist_pages(db, claim, results[:page_limit])
+        activity.finish(f"{len(pool)} candidate pages to consider")
+        reason = "The search returned no new eligible pages."
+        while pool:
+            with connection(path) as db:
+                passages = rows(db, query("research_passages"), claim=claim, run=run)
+                origins = counts(db, filters(claim))["origins"]
+                outcomes = rows(
                     db,
-                    "Discovery",
-                    dict(
-                        id=discovery_id,
-                        url=original,
-                        canonical=canonical,
-                        retrieved=retrieved,
-                    ),
+                    "MATCH (:Claim {id:$claim})<-[:LEAD_FOR]-(l:Lead)-[:DISCOVERED]->(d:Document) "
+                    "RETURN d.url AS url, l.status AS outcome ORDER BY url",
+                    claim=claim,
                 )
-                edge(db, "Run", run, "FOUND", "Discovery", discovery_id)
-                leadid = identity(claim, docid)
-                existing = rows(
-                    db, "MATCH (l:Lead {id:$id}) RETURN l.status AS status", id=leadid
-                )
-                title = str(item.get("title") or url)[:400]
-                doc = dict(
-                    id=docid,
-                    url=original,
-                    title=title,
-                    publisher=urlsplit(url).hostname,
-                    retrieved=retrieved,
-                )
-                if known:
-                    doc.update(known)
-                estimated = estimated_page_day(item.get("published_date"))
-                if estimated and not doc.get("date"):
-                    doc["estimated_page_date"] = estimated
-                if canonical:
-                    doc["canonical"] = canonical
-                document(db, doc)
-                by_url[edition] = by_url[url] = doc
-                edge(db, "Discovery", discovery_id, "IDENTIFIES", "Document", docid)
-                if existing and existing[0]["status"].startswith(
-                    ("Pending review", "Reviewed")
-                ):
-                    continue
-                node(
-                    db,
-                    "Lead",
-                    dict(
-                        id=leadid,
-                        document=docid,
-                        claim=claim,
-                        status="Awaiting extraction",
-                    ),
-                )
-                edge(db, "Lead", leadid, "LEAD_FOR", "Claim", claim)
-                edge(db, "Lead", leadid, "DISCOVERED", "Document", docid)
-                found[docid] = (leadid, doc)
-        activity.finish(f"Pages queued for retrieval: {len(found)}")
-        failures = 0
-        for docid, (leadid, doc) in found.items():
-            source = f"{urlsplit(doc['url']).hostname} · {doc['title']}"
-            activity.start("Tavily", "Reading the page", source)
-            try:
+            if len(pool) == 1 and not passages:
+                selected = next(iter(pool))
+                selection_reason = "The search returned one eligible page to check."
+            else:
+                activity.start("Nebius", "Choosing the next research step")
                 with connection(path) as db:
-                    consume(db, "page", budget)
-                result = send(
-                    "https://api.tavily.com/extract",
-                    tv,
-                    {"urls": [doc["url"]], "extract_depth": "basic"},
-                )
-                extracted = next(
-                    (
-                        r
-                        for r in result.get("results", [])
-                        if isinstance(r, dict)
-                        and urlkey(r.get("url")) == urlkey(doc["url"])
-                    ),
-                    {},
-                )
-                raw = extracted.get("raw_content")
-                if not isinstance(raw, str) or len(norm(raw)) < 40:
-                    raise ResearchError("Unresolved · insufficient page text")
-                activity.finish("Page text retrieved")
-                activity.start("Nebius", "Checking quotations", source)
-                with connection(path) as db:
-                    consume(db, "model", limit("RESEARCH_MODEL_CALLS", 3, 8))
-                candidates, rejected = extract_candidates(
-                    raw[:16000], docid, question, nb, send
-                )
-                status = (
-                    "Pending review" if candidates else "Unresolved · no relevant passage"
-                )
-                if rejected:
-                    status += f" · {rejected} failed source or quote verification"
-                with connection(path) as db, transaction(db):
-                    node(
-                        db,
-                        "Document",
-                        dict(id=docid, content_group=identity(norm(raw))),
+                    consume(db, "planner", planner_limit)
+                leads = {
+                    k: {
+                        "url": p["doc"]["url"],
+                        "title": p["doc"]["title"],
+                        "snippet": p["snippet"],
+                    }
+                    for k, p in pool.items()
+                }
+                try:
+                    choice, cited = decide(
+                        question,
+                        leads,
+                        passages,
+                        outcomes,
+                        origins,
+                        slots,
+                        credentials[1],
+                        send,
                     )
-                    for c in candidates:
-                        p = dict(
-                            id=identity(claim, docid, norm(c.quote), c.claim),
-                            claim=claim,
-                            document=docid,
-                            text=c.quote,
-                            why=c.attribution,
-                            proposed_attribution=c.attribution,
-                            scope=c.scope,
-                            proposed_claim=c.claim,
-                            kind=c.kind,
-                            fingerprint=identity(norm(c.quote)),
-                            status="Quotation matched · interpretation pending",
-                        )
-                        passage(db, p, doc["publisher"], verified=False)
-                        for url, label in matched_links(c.quote, doc["url"]).items():
-                            target = identity("WebReference", url)
-                            node(db, "WebReference", {"id": target, "url": url})
-                            db.execute(
-                                "MATCH (p:Passage {id:$passage}), (u:WebReference {id:$target}) "
-                                "MERGE (p)-[l:LINKS_TO]->(u) SET l.label=$label",
-                                {"passage": p["id"], "target": target, "label": label},
-                            )
+                except ValueError as exc:
+                    raise ResearchError(str(exc)) from exc
+                activity.finish(choice.reason)
+                if choice.action != "read":
+                    reason, stop_passages = choice.reason, cited
+                    stop_kind = choice.action
+                    break
+                selected = choice.source
+                selection_reason = choice.reason
+            page = pool.pop(selected)
+            with connection(path) as db, transaction(db):
+                admit_page(db, page, claim, run, page_limit, selection_reason)
+            try:
+                read_page(
+                    path,
+                    page["doc"],
+                    claim,
+                    question,
+                    credentials,
+                    activity,
+                    send,
+                    model_limit,
+                )
+            except (ResearchError, TypeError, ValueError) as exc:
+                error = (
+                    str(exc)
+                    if isinstance(exc, ResearchError)
+                    else "Invalid provider payload"
+                )
+                status = "Completed with unresolved requests"
+                activity.finish(error, state="unresolved")
+                with connection(path) as db:
                     node(
                         db,
                         "Lead",
-                        dict(id=leadid, status=status),
+                        dict(id=identity(claim, page["doc"]["id"]), status=error),
                     )
-                result = f"Candidates for review: {len(candidates)}"
-                if rejected:
-                    result += f" · Failed source or quote verification: {rejected}"
-                activity.finish(result)
-            except (ResearchError, TypeError, ValueError) as exc:
-                failures += 1
-                error = str(exc) if isinstance(exc, ResearchError) else "Invalid provider payload"
-                activity.finish(error, state="unresolved")
-                with connection(path) as db:
-                    node(db, "Lead", dict(id=leadid, status=error))
-        status = "Completed with unresolved requests" if failures else "Completed"
+            with connection(path) as db:
+                slots, limit_reason = capacity(db, page_limit, model_limit)
+            if not slots:
+                reason = limit_reason
+                stop_kind = "limit"
+                break
+            reason = "There were no more candidate pages to check in this search."
     except ResearchError as exc:
-        status = str(exc)
-        activity.finish(status, state="unresolved")
-    with connection(path) as db:
-        node(db, "Run", dict(id=run, status=status))
+        status = reason = str(exc)
+        stop_kind = "error"
+        activity.finish(reason, state="unresolved")
+    with connection(path) as db, transaction(db):
+        node(
+            db,
+            "Run",
+            dict(id=run, status=status, stop_reason=reason, stop_kind=stop_kind),
+        )
+        for pid in stop_passages:
+            edge(db, "Run", run, "CITES_PASSAGE", "Passage", pid)
     return status
 
 

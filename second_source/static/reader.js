@@ -87,7 +87,7 @@ function openResearch(context = null, question = "") {
     : "New investigation";
   $("live-query").value = question;
   $("live-mode").textContent = liveEnabled
-    ? "We’ll search the web for sources and flag matching passages for review."
+    ? "We’ll check sources one at a time, up to five, and show why the search stopped."
     : "Prepared mode is offline. Configure the two local key files and run make live to search.";
   $("launch").disabled = !liveEnabled;
   $("research-activity").hidden = true;

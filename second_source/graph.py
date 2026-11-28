@@ -250,11 +250,7 @@ def view(db, claim, **options):
         ),
         studies=catalog(db, "Study"),
         origins=catalog(db, "Origin"),
-        runs=rows(
-            db,
-            "MATCH (r:Run {claim:$claim}) RETURN r.question AS question,r.status AS status",
-            claim=claim,
-        ),
+        runs=rows(db, query("research_runs"), claim=claim),
         related=rows(
             db,
             "MATCH (:Claim {id:$claim})-[:RELATED_TO]->(s) RETURN s.title AS title",

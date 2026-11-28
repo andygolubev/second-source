@@ -96,6 +96,14 @@ def check_live_launch(browser):
                 raise ResearchError("Page unavailable")
             return {"results": [{"url": address, "raw_content": quote}]}
         assert url.endswith("/chat/completions")
+        context = json.loads(payload["messages"][1]["content"])
+        if "remaining_sources" in context:
+            decision = dict(action="read", source=next(iter(context["remaining_sources"])),
+                            passages=[], reason="Check the source for mission dates.")
+            if context["question"] == "Original mission record" and context["passages"]:
+                decision = dict(action="enough", source="", passages=[next(iter(context["passages"]))],
+                                reason="The mission log gives the duration.")
+            return {"choices": [{"message": {"content": json.dumps(decision)}}]}
         assert release.wait(12), "Browser did not reach quotation checking"
         document = json.loads(payload["messages"][1]["content"])["document"]
         candidate = dict(document=document, quote=quote, claim=quote, scope="Mission",
@@ -135,6 +143,7 @@ def check_live_launch(browser):
                 expect(page.locator("#live-map-title")).to_be_focused()
                 expect(page.locator("#live-totals")).to_contain_text("2 pages found")
                 expect(page.locator("#search-runs")).to_contain_text("Completed with unresolved requests")
+                expect(page.locator("#search-stop")).to_contain_text("no more candidate pages")
                 expect(page.locator("#reader-passage")).to_contain_text(quote)
 
                 page.click("#new")
@@ -143,6 +152,13 @@ def check_live_launch(browser):
                 expect(dialog).to_have_count(0)
                 expect(page.locator("#live-map-title")).to_be_focused()
                 expect(page.locator("#live-map-empty")).to_contain_text("returned no pages")
+                page.click("#new")
+                query.fill("Original mission record")
+                launch.click()
+                expect(page.locator("#search-stop")).to_contain_text("Enough material for review")
+                expect(page.locator("#live-totals")).to_contain_text("1 page found")
+                page.locator("#search-stop").get_by_role("button", name="Inspect passage 1").click()
+                expect(page.locator("#reader-passage blockquote")).to_contain_text(quote)
             finally:
                 release.set()
                 page.close()

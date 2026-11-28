@@ -47,6 +47,8 @@ Live discovery adds Run → FOUND → Discovery → IDENTIFIES → Document. Lea
 
 Nebius sees up to 16,000 characters of retrieved page text, a document ID and the question. Pydantic validates a maximum of three candidates. Quotation matching applies Unicode NFKC and collapses whitespace, preserving case and punctuation. CANDIDATE_FOR carries a proposal through its passage. A human review transaction can replace that edge with EXPRESSES and an attributed passage or measurement, recording its rationale. Each distinct study, metric and cohort remains available by ID. A model has no operation for creating verified edges.
 
+Live research shortlists at most five candidate pages per search. The planner sees only bounded page metadata, the selected claim’s stored passages, prior retrieval outcomes and graph-derived verified-origin totals. It chooses a shortlist ID or a stopping decision. Its decision can cite existing passages through Run → CITES_PASSAGE → Passage. This relationship records why research stopped and has no part in evidence counts. A page joins the map only when the server reserves a read and writes the lead and discovery in one transaction. The server enforces the five-source ceiling across the entire investigation.
+
 Each paid call consumes a durable case-local budget slot before the HTTP request. Complete pages commit independently. Failed calls produce a sanitized status. Restart marks unfinished runs and pending extraction interrupted. Secret file contents go only in backend authorization headers to fixed provider endpoints. The local server has one owner per data directory. Public multi-user hosting would require an authentication and authorization layer.
 
 See [verified decisions, timings and limitations](verification.md).

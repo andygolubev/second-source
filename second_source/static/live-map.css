@@ -161,6 +161,8 @@ body:not(.live-reader) .bar .investigation-nav {
   font: 500 12px/1.45 Inter, sans-serif;
 }
 #live-baseline { flex-basis: 100%; }
+#search-stop { flex-basis: 100%; color: var(--muted); font-size: 13px; }
+#search-stop button { margin-left: 8px; border: 0; background: transparent; padding: 2px; color: var(--berry); font-size: inherit; text-decoration: underline; }
 .paper-verification { display: block; margin-top: 6px; }
 #live-research,
 #reader-passage button,

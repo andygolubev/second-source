@@ -67,11 +67,23 @@ function renderLiveMap(investigation) {
   $("map-context").textContent = notes.join(" ");
   $("map-context").hidden = !notes.length;
   const runs = investigation.runs;
+  const stop = $("search-stop");
+  stop.hidden = !runs[0]?.stop_reason;
+  stop.replaceChildren();
+  if (!stop.hidden) {
+    const run = runs[0];
+    const label = { enough: "Enough material for review", no_useful_lead: "No promising lead left",
+      limit: "Research limit reached", error: "Search interrupted" }[run.stop_kind] || "Search finished";
+    stop.append(el("strong", label), document.createTextNode(" · " + run.stop_reason));
+    for (const [i, id] of run.passages.entries())
+      stop.append(button("Inspect passage " + (i + 1), () => openLivePassage(id)));
+  }
   $("search-history").hidden = !runs.length;
   $("search-runs").replaceChildren(
     ...runs.map((run) => {
       const row = el("li");
       row.append(el("strong", run.status), el("span", run.question));
+      if (run.stop_reason) row.append(el("p", run.stop_reason));
       return row;
     }),
   );
@@ -243,6 +255,7 @@ function renderLiveMap(investigation) {
         ),
       );
     for (const hit of hits.get(doc.id) || []) {
+      if (hit.selection_reason) metadata.append(el("p", "Why this page was selected · " + hit.selection_reason));
       const date = new Date(hit.found);
       const found = Number.isNaN(date.valueOf())
         ? ""
