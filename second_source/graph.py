@@ -1,6 +1,7 @@
 """Scoped graph writes and parameterized investigation queries."""
 
 import json
+import re
 from contextlib import contextmanager
 from pathlib import Path
 from threading import RLock
@@ -191,6 +192,28 @@ def catalog(db, label):
     ]
 
 
+def research_findings(db, claim, verified_origins, candidates):
+    runs = rows(db, query("research_runs"), claim=claim)
+    # An editor can compare reports. Only traced collections establish independence.
+    if verified_origins >= 2:
+        return runs
+    passages = {row["passage"]["id"]: row["passage"] for row in candidates}
+    plural_origins = re.compile(
+        r"\b(?:multiple|several|two|three|four|five|[2-5]) independent (?:accounts|sources|studies|observations|reports|collections)\b",
+        re.IGNORECASE,
+    )
+    for run in runs:
+        if run["conclusion"] in ("supported", "qualified", "contradicted") and plural_origins.search(run["stop_reason"] or ""):
+            expected = {"supported": "supports", "qualified": "qualifies", "contradicted": "contradicts"}[run["conclusion"]]
+            cited = [passages[pid] for pid in run["passages"] if pid in passages]
+            run["stop_reason"] = next(
+                (p["explanation"] for p in cited if p.get("verdict") == expected and p.get("explanation")
+                 and not plural_origins.search(p["explanation"])),
+                "See the cited passages for the evidence behind this finding.",
+            )
+    return runs
+
+
 def view(db, claim, **options):
     base = filters(claim)
     params = filters(claim, **options)
@@ -209,6 +232,11 @@ def view(db, claim, **options):
         "MATCH (:Claim {id:$claim})<-[:LEAD_FOR]-(l:Lead)-[:DISCOVERED]->(d:Document) RETURN d {.*, status:l.status} AS doc ORDER BY d.id",
         claim=claim,
     )
+    for lead in leads:
+        doc = lead["doc"]
+        status = doc.get("status") or ""
+        if status.startswith("Pending review"):
+            doc["status"] = status.replace("Pending review", "Earlier search · unassessed", 1)
     candidates = rows(
         db,
         "MATCH (p:Passage)-[:CANDIDATE_FOR]->(:Claim {id:$claim}) RETURN properties(p) AS passage ORDER BY p.id",
@@ -250,7 +278,7 @@ def view(db, claim, **options):
         ),
         studies=catalog(db, "Study"),
         origins=catalog(db, "Origin"),
-        runs=rows(db, query("research_runs"), claim=claim),
+        runs=research_findings(db, claim, before["origins"], candidates),
         related=rows(
             db,
             "MATCH (:Claim {id:$claim})-[:RELATED_TO]->(s) RETURN s.title AS title",

@@ -9,7 +9,7 @@ WHERE l.status <> 'Reviewed'
 WITH c, origins, reports, resolved, count(DISTINCT l.id) AS leads
 WITH c, origins, reports - resolved + leads + $branches AS unresolved
 WHERE origins <= 1 OR unresolved > 0
-RETURN CASE WHEN unresolved > 0 THEN 'Attribution still needs review'
+RETURN CASE WHEN unresolved > 0 THEN 'An evidence origin remains unresolved'
             WHEN origins = 1 THEN 'One verified collection supports this claim'
             ELSE 'No collection has been verified' END AS reason,
        left(CASE WHEN unresolved > 0 THEN 'Find the original report or observation collection for '

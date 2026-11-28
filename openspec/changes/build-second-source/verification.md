@@ -50,3 +50,21 @@ The browser suite also launched a search, watched its quotation check, and verif
 `make benchmark` generated 120 reporting documents with fan-out and chains up to five attribution hops, sharing 12 measurements and 12 origins. On the native Linux aarch64 development VM with CPython 3.13.5, Relate 1.2.0 stored 274 nodes and 504 edges in 237,568 bytes. Across 31 warm executions of the distinct measurement/origin query, median wall time was 2.27 ms, minimum 2.16 ms and maximum 8.01 ms. These figures describe this fixture and process only. The benchmark prints the plan and timings on each run.
 
 The native and container checks ran on Linux arm64. PyPI published matching abi3 wheels for macOS arm64/x86-64 and Linux x86-64. Those platforms were not run here. [Official Python integration](https://relatedb.ai/docs/get-started/python/) · [Package files](https://pypi.org/project/relate-db/1.2.0/#files)
+
+## Automatic assessment, November 28, 2026
+
+Three live cases ran through the local HTTP application with real Tavily Search/Extract and Nebius inference. Each row reports pages admitted for reading in its final run. The tests made no assumption about how many pages the planner should need below the five-page ceiling.
+
+| Submitted claim | Pages | Observed result |
+| --- | ---: | --- |
+| The May 2025 Alzheimer’s blood test clearance was for symptomatic adults aged 55 and older | 2 | Qualified. The FDA announcement says 55 and older. The FDA clearance identifies symptomatic adults aged 50 and older in specialized care. The browser opened citations for each age. [Announcement](https://www.fda.gov/news-events/press-announcements/fda-clears-first-blood-test-used-diagnosing-alzheimers-disease) · [Decision summary, page 2](https://www.accessdata.fda.gov/cdrh_docs/reviews/K242706.pdf#page=2) |
+| NASA’s DART spacecraft struck Dimorphos on September 26, 2022 | 2 | Supported. The investigation retrieved NASA Science and coverage. [NASA mission record](https://science.nasa.gov/mission/dart/) |
+| DART struck Didymos itself, the larger asteroid, on that date | 2 | Contradicted. EarthSky and NASA JPL described the collision with the smaller moonlet. [NASA mission record](https://science.nasa.gov/mission/dart/) |
+
+All three retained six assessed passages and zero traced measurements or verified observation collections. Reopening the cases after restarting the native service reproduced the cited findings. The older four-page FDA search also completed an automatic assessment of its six previously saved quotations from the browser. That action used its existing material.
+
+The first experiments exposed a comparator-device excerpt being treated as if it described the blood test and a secondary account being described as independent. The planner can now amend individual passage interpretations, and the reader uses a cited explanation when a summary claims multiple independent sources without graph support. The assessed quote and its provenance stay inspectable. In one model comparison DeepSeek used the entire 2,600-token completion budget for internal reasoning and supplied empty output. The deployed DeepSeek planner returned validated decisions with explicit reasoning effort set to none. Qwen 30B Instruct handles the first pass. Both stages are model interpretations. Qwen 235B returned HTTP 403 on this account during a comparison.
+
+Run `python3 scripts/check_live_claim.py fda`, `dart` or `wrong-target` against `make live` for a fresh paid experiment. Append `--case live-<id>` to verify a saved result without provider calls. The check requires the expected verdict, valid cited passages, and 1–5 admitted pages. The FDA check also requires both thresholds in quotations from the appropriate records.
+
+`make verify` passed 26 tests, the persistent Relate experiment and the packaged-store inspection. `BROWSER_PATH=/opt/brave.com/brave/brave make browser` passed the launch, timeline, keyboard inspector and download/reopen checks. Strict validation passed for `build-second-source`.

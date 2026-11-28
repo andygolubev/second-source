@@ -71,10 +71,13 @@
           </div>
         </div>
         <div id="live-finding" role="status">
+          <div id="search-stop" hidden></div>
+          <button id="assess-saved" type="button" hidden>Check saved passages with AI</button>
+          <span id="saved-assessment-status" role="status"></span>
           <p id="live-origin"></p>
           <p id="live-counts"></p>
           <p id="live-baseline" hidden></p>
-          <div id="search-stop" hidden></div>
+
         </div>
         <div id="map-controls"></div>
         <div id="live-map-chart">
@@ -217,48 +220,5 @@
       </footer>
     </main>
     {% include 'research.html' %}
-    <dialog id="review-dialog">
-      <form method="dialog" class="close">
-        <button aria-label="Close review">×</button>
-      </form>
-      <h2>Review the attribution</h2>
-      <p id="review-context"></p>
-      <form id="review-form">
-        <label
-          >Measurement
-          <select id="review-mode"></select
-        ></label>
-        <div id="analysis-fields">
-          <label
-            >Study name
-            <input id="study-name" list="study-names" maxlength="400" /></label
-          ><datalist id="study-names"></datalist>
-          <label
-            >Analysis and metric <input id="result-name" maxlength="400"
-          /></label>
-          <label
-            >Observation collection
-            <input
-              id="collection-name"
-              list="collection-names"
-              maxlength="400" /></label
-          ><datalist id="collection-names"></datalist>
-          <label
-            ><input type="checkbox" id="separate" /> I verified that a new
-            collection was observed separately.</label
-          >
-        </div>
-        <label
-          >What in this source establishes the attribution and matches the
-          claim’s scope?<textarea
-            required
-            maxlength="400"
-            id="rationale"
-          ></textarea>
-        </label>
-        <button class="primary">Confirm support</button>
-        <p id="review-status" role="status"></p>
-      </form>
-    </dialog>
   </body>
 </html>

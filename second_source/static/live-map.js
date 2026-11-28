@@ -31,7 +31,7 @@ function renderLiveMap(investigation) {
     if (passage)
       matches
         .get(match.document)
-        ?.push({ passage, pending: match.relation === "CANDIDATE_FOR" });
+        ?.push({ passage, candidate: match.relation === "CANDIDATE_FOR" });
   }
 
   const evidence = new Map();
@@ -54,7 +54,7 @@ function renderLiveMap(investigation) {
       " this claim."
     : "No verified origin found in this investigation.";
   $("live-finding").dataset.verified = String(origins > 0);
-  const countLine = (counts) => number(counts.documents, "reviewed document") + " · " +
+  const countLine = (counts) => number(counts.documents, "traced reporting document") + " · " +
     number(counts.measurements, "distinct measurement");
   $("live-counts").textContent = countLine(investigation.after);
   $("live-baseline").hidden = !state.exclude;
@@ -66,17 +66,51 @@ function renderLiveMap(investigation) {
   if (investigation.frontier.length) notes.push("Some attribution continues beyond the six-hop trace limit.");
   $("map-context").textContent = notes.join(" ");
   $("map-context").hidden = !notes.length;
+  const verdictLabels = {
+    supports: "Supports the claim", qualifies: "Qualifies the claim",
+    contradicts: "Contradicts the claim", insufficient: "Insufficient evidence",
+  };
+  function findingLabel(p) {
+    return verdictLabels[p.verdict] || (p.assessment_error ? "Assessment unavailable" : "Earlier search · unassessed");
+  }
+  const checkSaved = $("assess-saved");
+  checkSaved.hidden = !state.live || !investigation.candidates.some(({passage}) => !passage.verdict && !passage.assessment_error);
+  $("saved-assessment-status").textContent = "";
+  checkSaved.onclick = async () => {
+    checkSaved.disabled = true;
+    $("saved-assessment-status").textContent = "Checking saved passages…";
+    try {
+      const result = await fetchJSON(api("assess"), {
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({claim: state.claim}),
+      });
+      await refresh();
+      $("saved-assessment-status").textContent = result.status;
+    } catch (error) {
+      $("saved-assessment-status").textContent = error.message;
+    } finally { checkSaved.disabled = false; }
+  };
   const runs = investigation.runs;
   const stop = $("search-stop");
   stop.hidden = !runs[0]?.stop_reason;
   stop.replaceChildren();
   if (!stop.hidden) {
     const run = runs[0];
-    const label = { enough: "Enough material for review", no_useful_lead: "No promising lead left",
+    const label = { enough: "What the sources say", no_useful_lead: "No promising lead left",
       limit: "Research limit reached", error: "Search interrupted" }[run.stop_kind] || "Search finished";
-    stop.append(el("strong", label), document.createTextNode(" · " + run.stop_reason));
-    for (const [i, id] of run.passages.entries())
-      stop.append(button("Inspect passage " + (i + 1), () => openLivePassage(id)));
+    const verdict = { supported: "Claim supported", qualified: "Claim needs qualification",
+      contradicted: "Claim contradicted", inconclusive: "Inconclusive" }[run.conclusion];
+    const heading = verdict ? (state.exclude ? "Original AI finding · " : "AI finding · ") + verdict : label;
+    const explanation = !verdict && run.stop_kind === "enough"
+      ? "This earlier search saved quotations without an automatic claim assessment." : run.stop_reason;
+    stop.append(el("strong", heading), document.createTextNode(" · " + explanation));
+    for (const [i, id] of run.passages.entries()) {
+      const passage = passages.get(id);
+      const doc = pages.find((d) => d.id === passage?.document);
+      const source = doc ? " · " + new URL(doc.url).hostname.replace(/^www\./, "") : "";
+      stop.append(button("Inspect passage " + (i + 1) + source, () => openLivePassage(id)));
+    }
+
   }
   $("search-history").hidden = !runs.length;
   $("search-runs").replaceChildren(
@@ -105,7 +139,7 @@ function renderLiveMap(investigation) {
   let page;
 
   function showPassage(match, index) {
-    const { passage: p, pending } = match;
+    const { passage: p, candidate } = match;
     lastReading.passage = p.id;
     const nav = $("live-map-quotes");
     for (const btn of nav.querySelectorAll("button"))
@@ -121,28 +155,20 @@ function renderLiveMap(investigation) {
     attribution.className = "attribution";
     const status = el(
       "strong",
-      pending ? "Attribution needs review" : "Attribution reviewed",
+      candidate ? findingLabel(p) : "Attribution established",
     );
     status.className = "review-state";
-    status.dataset.pending = String(pending);
+    status.dataset.verdict = p.verdict || (candidate ? "insufficient" : "supports");
     attribution.append(status);
-    if (pending) {
-      attribution.append(
-        el(
-          "p",
-          "These words appear on the page. Whether they support your claim still needs checking.",
-        ),
-      );
-      if (p.proposed_attribution || p.why)
-        attribution.append(
-          el("p", "Suggested source · " + (p.proposed_attribution || p.why)),
-        );
-      if (state.live)
-        attribution.append(button("Review attribution", () => openReview(p)));
+    if (candidate) {
+      attribution.append(el("p", p.explanation || p.assessment_error || "This passage was saved before automatic assessment was available."));
+      if (p.verdict) attribution.append(el("small", (p.crosscheck_run ? "Cross-checked by AI · " : "AI assessment · ") +
+        ({formal_record: "Formal record", firsthand: "Firsthand source", announcement: "Announcement", coverage: "Coverage"}[p.source_role] || "Source role unclear")));
+      if (p.why) attribution.append(el("p", "Attribution · " + p.why));
     } else if (p.why) attribution.append(el("p", p.why));
     const content = $("reader-passage");
     content.replaceChildren(quote, attribution);
-    if (!pending) {
+    if (!candidate) {
       const records = evidence.get(p.id) || [];
       const supporting = el("div");
       supporting.className = "passage-links";
@@ -286,13 +312,10 @@ function renderLiveMap(investigation) {
       el("small", number(matches.get(doc.id).length, "passage")),
     );
     const excerpts = matches.get(doc.id);
-    const pending = excerpts.filter((match) => match.pending).length;
     const traced = excerpts.filter(({ passage }) => evidence.get(passage.id)?.some((row) => row.origin)).length;
-    const reviewed = excerpts.length - pending - traced;
-    const labels = [];
+    const labels = [...new Set(excerpts.filter((m) => m.candidate).map(({passage}) => findingLabel(passage)))];
     if (traced) labels.push(traced + " traced to evidence");
-    if (reviewed) labels.push(reviewed + " reviewed");
-    if (pending) labels.push(pending + " pending review");
+    else if (excerpts.some((m) => !m.candidate)) labels.push("Attribution established");
     if (!labels.length) labels.push("No matching passage");
     const failed = doc.status?.match(/(\d+) failed source or quote verification/);
     if (failed) labels.push(number(Number(failed[1]), "failed check"));
@@ -301,7 +324,7 @@ function renderLiveMap(investigation) {
         (exclusion[0] === "publishers" && doc.publisher === exclusion[1])) labels.unshift("Set aside");
     const verification = el("small", labels.join(" · "));
     verification.className = "paper-verification";
-    verification.dataset.state = traced ? "traced" : pending ? "pending" : "unresolved";
+    verification.dataset.state = traced ? "traced" : excerpts.find((m) => m.passage.verdict)?.passage.verdict || "unresolved";
     btn.append(meta, el("span", doc.title), verification);
     btn.setAttribute("aria-controls", "live-map-detail");
     btn.title = matches.get(doc.id)[0]?.passage.text || doc.status || doc.title;

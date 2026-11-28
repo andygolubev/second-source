@@ -1,10 +1,14 @@
 """Human review of a matched quotation in a live case."""
 
+from typing import Annotated, Literal
+
 from flask import jsonify, request
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from typing import Literal
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
+
 from .graph import connection, edge, filters, node, query, rows, transaction
-from .live import Short, identity
+from .live import identity
+
+Short = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=400)]
 
 
 class Review(BaseModel):

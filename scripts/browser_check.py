@@ -89,7 +89,7 @@ def check_live_launch(browser):
                 {"url": "https://mission.example/record", "title": "Mission record"},
                 {"url": "https://news.example/story", "title": "News coverage"},
             ]
-            return {"results": [] if payload["query"] == "Empty search" else pages}
+            return {"results": [] if "Empty search" in payload["query"] else pages}
         if url.endswith("/extract"):
             address = payload["urls"][0]
             if "news.example" in address:
@@ -98,17 +98,17 @@ def check_live_launch(browser):
         assert url.endswith("/chat/completions")
         context = json.loads(payload["messages"][1]["content"])
         if "remaining_sources" in context:
-            decision = dict(action="read", source=next(iter(context["remaining_sources"])),
+            decision = dict(action="read", conclusion="undecided", source=next(iter(context["remaining_sources"]), ""),
                             passages=[], reason="Check the source for mission dates.")
-            if context["question"] == "Original mission record" and context["passages"]:
-                decision = dict(action="enough", source="", passages=[next(iter(context["passages"]))],
+            if context["passages"] and (context["question"] == "Original mission record" or not context["remaining_sources"]):
+                decision = dict(action="enough", conclusion="supported", source="", passages=[next(iter(context["passages"]))],
                                 reason="The mission log gives the duration.")
-            return {"choices": [{"message": {"content": json.dumps(decision)}}]}
+            return {"choices": [{"message": {"content": json.dumps(dict(decision, corrections=[]))}}]}
         assert release.wait(12), "Browser did not reach quotation checking"
-        document = json.loads(payload["messages"][1]["content"])["document"]
-        candidate = dict(document=document, quote=quote, claim=quote, scope="Mission",
-                         attribution="Mission record", kind="measurement")
-        return {"choices": [{"message": {"content": json.dumps({"candidates": [candidate]})}}]}
+        candidate = dict(excerpt=next(iter(context["excerpts"])), verdict="supports", reason="The log records the duration.",
+                         scope="Mission", attribution="Mission record")
+        obj = dict(role="firsthand", findings=[candidate], followup_query="")
+        return {"choices": [{"message": {"content": json.dumps(obj)}}]}
 
     with TemporaryDirectory() as directory, patch("second_source.live.keys") as keys:
         app = create_app(directory, live=True)
@@ -133,7 +133,7 @@ def check_live_launch(browser):
                 keys.side_effect = None
                 keys.return_value = ("fixture", "fixture")
                 launch.click()
-                expect(dialog.get_by_role("status")).to_contain_text("Checking quotations")
+                expect(dialog.get_by_role("status")).to_contain_text("Assessing the evidence")
                 active_step = dialog.locator('[data-state="running"]')
                 expect(active_step).to_contain_text("mission.example · Mission record")
                 expect(active_step).to_contain_text("In progress")
@@ -143,8 +143,10 @@ def check_live_launch(browser):
                 expect(page.locator("#live-map-title")).to_be_focused()
                 expect(page.locator("#live-totals")).to_contain_text("2 pages found")
                 expect(page.locator("#search-runs")).to_contain_text("Completed with unresolved requests")
-                expect(page.locator("#search-stop")).to_contain_text("no more candidate pages")
+                expect(page.locator("#search-stop")).to_contain_text("Claim supported")
                 expect(page.locator("#reader-passage")).to_contain_text(quote)
+                expect(page.locator("#reader-passage")).to_contain_text("Supports the claim")
+                expect(page.get_by_text("Pending review", exact=False)).to_have_count(0)
 
                 page.click("#new")
                 query.fill("Empty search")
@@ -155,7 +157,7 @@ def check_live_launch(browser):
                 page.click("#new")
                 query.fill("Original mission record")
                 launch.click()
-                expect(page.locator("#search-stop")).to_contain_text("Enough material for review")
+                expect(page.locator("#search-stop")).to_contain_text("Claim supported")
                 expect(page.locator("#live-totals")).to_contain_text("1 page found")
                 page.locator("#search-stop").get_by_role("button", name="Inspect passage 1").click()
                 expect(page.locator("#reader-passage blockquote")).to_contain_text(quote)
@@ -292,16 +294,16 @@ def main():
         expect(page.locator("#live-origin")).to_have_text("1 verified origin supports this claim.")
         expect(page.locator("#live-map #live-counts")).to_contain_text("1 distinct measurement")
         expect(page.locator("#live-map #export")).to_be_visible()
-        expect(page.locator("#live-map-board .source-paper", has_text="A timing result")).to_contain_text("1 pending review")
+        expect(page.locator("#live-map-board .source-paper", has_text="A timing result")).to_contain_text("Earlier search · unassessed")
         expect(page.locator("#live-map-board .source-paper", has_text="A timing result")).to_contain_text("1 failed check")
         unknown = page.locator('#live-map-board [data-date=""]')
         expect(unknown.locator(".source-paper")).to_have_count(2)
         expect(unknown.locator(".timeline-stop")).to_contain_text("Date unknown")
-        expect(page.locator("#reader-passage")).to_contain_text("Attribution needs review")
+        expect(page.locator("#reader-passage")).to_contain_text("Earlier search · unassessed")
         expect(page.locator("#reader-passage blockquote")).to_have_text("“The sample took longer.”")
         page.get_by_role("button", name="Read passage 2 of 2").focus()
         page.keyboard.press("Enter")
-        expect(page.locator("#reader-passage")).to_contain_text("Attribution reviewed")
+        expect(page.locator("#reader-passage")).to_contain_text("Attribution established")
         expect(page.locator("#reader-passage")).to_contain_text("Time log")
         page.get_by_role("button", name="Read the passage from log.example").click()
         expect(page.locator("#reader-passage blockquote")).to_have_text("“Our log recorded the time.”")

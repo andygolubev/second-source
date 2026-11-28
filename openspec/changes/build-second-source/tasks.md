@@ -23,3 +23,10 @@
 
 - [x] 5.1 Supply Docker and native commands, judge walkthrough, disclosure and submission checklist. Test clean startup and record available platform coverage.
 - [x] 5.2 Benchmark synthetic traversal, record actual results, run acceptance checks and strict OpenSpec validation.
+
+
+## 6. Automatic source assessment
+
+- [x] 6.1 Bind passage verdicts to excerpts of retrieved text and preserve the evidence-origin rules.
+- [x] 6.2 Compare primary records, bound targeted follow-ups, and support automatic checks of older saved quotations.
+- [x] 6.3 Exercise the map, negative cases, provider failures, and a real search against independently checked FDA and NASA records.

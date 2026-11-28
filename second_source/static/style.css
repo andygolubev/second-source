@@ -636,16 +636,7 @@ textarea {
   display: block;
   margin-top: 5px;
 }
-#review-form label {
-  display: block;
-  margin: 12px 0;
-}
-#analysis-fields input:not([type="checkbox"]) {
-  width: 100%;
-  display: block;
-}
-#notice,
-#review-status:not(:empty) {
+#notice {
   background: var(--gold);
   border-left: 3px solid var(--ink);
   padding: 10px;

@@ -8,7 +8,8 @@ from unittest.mock import patch
 
 from second_source.app import create_app
 from second_source.graph import connection, node, fixture, ingest, view
-from second_source.live import ResearchError, extract_candidates
+from second_source.live import ResearchError
+from second_source.assessment import assess, excerpt_choices
 
 
 class ResearchTests(unittest.TestCase):
@@ -58,21 +59,16 @@ class ResearchTests(unittest.TestCase):
             }
         context = json.loads(payload["messages"][1]["content"])
         if "remaining_sources" in context:
-            decision = dict(action="read", source=next(iter(context["remaining_sources"])),
-                            passages=[], reason="Check the remaining reporting for the source.")
-            return {"choices": [{"message": {"content": json.dumps(decision)}}]}
-        doc = context["document"]
-        obj = dict(
-            document=doc,
-            quote="the fictional trial took more time.",
-            claim="Tasks took longer",
-            scope="Fictional trial",
-            attribution="Research group",
-            kind="measurement",
-        )
-        return {
-            "choices": [{"message": {"content": json.dumps({"candidates": [obj]})}}]
-        }
+            remaining = context["remaining_sources"]
+            decision = (dict(action="read", conclusion="undecided", source=next(iter(remaining)),
+                             passages=[], reason="Check the remaining reporting for the source.")
+                        if remaining else dict(action="enough", conclusion="supported", source="",
+                             passages=[next(iter(context["passages"]))], reason="The fictional trial took longer."))
+            return {"choices": [{"message": {"content": json.dumps(dict(decision,corrections=[]))}}]}
+        finding = dict(excerpt=next(iter(context["excerpts"])), verdict="supports",
+                       reason="The reported tasks took longer.", scope="Fictional trial", attribution="Research group")
+        obj = dict(role="firsthand", findings=[finding], followup_query="")
+        return {"choices": [{"message": {"content": json.dumps(obj)}}]}
 
     def test_partial_failure_retry_restart(self):
         payload = dict(
@@ -101,7 +97,7 @@ class ResearchTests(unittest.TestCase):
             self.assertFalse(source_map["links"])
             self.assertEqual(
                 {r["doc"]["status"] for r in value["leads"]},
-                {"Pending review", "Provider HTTP 503"},
+                {"Assessed", "Provider HTTP 503"},
             )
             self.assertEqual(
                 value["runs"][0]["status"], "Completed with unresolved requests"
@@ -109,7 +105,7 @@ class ResearchTests(unittest.TestCase):
 
         check(self.client)
         self.client.post("/api/research", json=payload)
-        self.assertEqual(len(self.calls), 6)
+        self.assertEqual(len(self.calls), 8)
         check(create_app(self.directory).test_client())
         case = response.json["case"]
         self.client.post(
@@ -143,10 +139,11 @@ class ResearchTests(unittest.TestCase):
             if url.endswith("/search"):
                 return {"results": [{"url": "https://example.org/news", "title": "Test page"}]}
             if url.endswith("/extract"):
-                return {"results": [{"url": payload["urls"][0], "raw_content": text + " [Unrelated](https://example.org/nav)"}]}
+                return {"results": [{"url": payload["urls"][0], "raw_content": text + "\n\n[Unrelated](https://example.org/nav)"}]}
             result = self.transport(url, key, payload)
             candidate = json.loads(result["choices"][0]["message"]["content"])
-            candidate["candidates"][0]["quote"] = text
+            if "findings" in candidate:
+                self.assertEqual(candidate["findings"][0]["excerpt"], "E1")
             result["choices"][0]["message"]["content"] = json.dumps(candidate)
             return result
 
@@ -194,9 +191,8 @@ class ResearchTests(unittest.TestCase):
             finally:
                 resume.set()
             final = pending.result(5).json
-        self.assertIn("Candidates for review: 1", [s["result"] for s in final["activity"]])
-        self.assertEqual(final["activity"][-1]["state"], "unresolved")
-        self.assertEqual(final["activity"][-1]["result"], "Provider HTTP 503")
+        self.assertIn("1 passage(s) assessed", [s["result"] for s in final["activity"]])
+        self.assertIn("Provider HTTP 503", [s["result"] for s in final["activity"] if s["state"] == "unresolved"])
         self.assertEqual(self.client.get(url).json["activity"], [])
 
     def test_prepared_copy_and_api_regression(self):
@@ -250,7 +246,7 @@ class ResearchTests(unittest.TestCase):
             runs = self.client.get("/api/" + first["case"] + "/view").json["runs"]
             self.assertEqual(runs[0]["stop_kind"], "limit")
             self.assertIn("1 live source", runs[0]["stop_reason"])
-            self.assertEqual(len(self.calls), 3)
+            self.assertEqual(len(self.calls), 4)
 
     def adaptive_search(self, decide, run_id):
         read = []
@@ -271,8 +267,11 @@ class ResearchTests(unittest.TestCase):
                 read.extend(payload["urls"])
             if payload.get("response_format", {}).get("type") == "json_schema":
                 context = json.loads(payload["messages"][1]["content"])
-                choice = decide(context)
-                return {"choices": [{"message": {"content": json.dumps(choice)}}]}
+                choice = (decide(context) if context["remaining_sources"] else
+                          dict(action="enough", source="", passages=[next(iter(context["passages"]))],
+                               reason="The available record establishes the measured time."))
+                choice["conclusion"] = {"read": "undecided", "enough": "supported", "no_useful_lead": "inconclusive"}[choice["action"]]
+                return {"choices": [{"message": {"content": json.dumps(dict(choice,corrections=[]))}}]}
             return self.transport(url, key, payload)
 
         self.app.config["PROVIDER_TRANSPORT"] = transport
@@ -406,6 +405,14 @@ class ResearchTests(unittest.TestCase):
             "Check the original.",
         )
 
+    def test_run_summary_cannot_count_articles_as_independent_observations(self):
+        case = self.client.post("/api/research", json={"question":"Did the trial take longer?"}).json["case"]
+        with connection(self.directory / (case + ".rl")) as db:
+            db.execute("MATCH (r:Run) SET r.stop_reason='Multiple independent reports confirm the measurement.'")
+        result = self.client.get(f"/api/{case}/view").json
+        self.assertEqual(result["after"]["origins"], 0)
+        self.assertEqual(result["runs"][0]["stop_reason"], "The reported tasks took longer.")
+
     def test_manual_review_is_atomic(self):
         response = self.client.post(
             "/api/research",
@@ -446,38 +453,29 @@ class ResearchTests(unittest.TestCase):
         )
 
     def test_schema_and_quote_guard(self):
-        candidate = dict(
-            document="doc",
-            quote="invented",
-            claim="c",
-            scope="s",
-            attribution="unknown",
-            kind="measurement",
-        )
-        for invalid in [
-            candidate,
-            dict(candidate, quote="real", document="other"),
-            dict(candidate, quote="real", cypher="invalid"),
-        ]:
-
+        doc = dict(id="doc", url="https://example.org", title="Record")
+        real = "The recorded duration was forty minutes."
+        item = dict(excerpt="E1", verdict="supports", reason="A duration was measured.",
+                    scope="One observation", attribution="Record")
+        for invalid in [dict(item, excerpt="E99"), dict(item, cypher="query"),
+                        dict(item, verdict="verified_origin"), dict(item, reason="")]:
+            obj = dict(role="firsthand", findings=[invalid], followup_query="")
             def send(*args):
-                return {
-                    "choices": [
-                        {"message": {"content": json.dumps({"candidates": [invalid]})}}
-                    ]
-                }
-
-            with self.assertRaises(ResearchError):
-                extract_candidates("real words", "doc", "q", "fixture", send)
+                return {"choices": [{"message": {"content": json.dumps(obj)}}]}
+            with self.assertRaises(ValueError):
+                assess({"E1": real}, doc, "Duration?", "fixture", send)
+        long_page = "Navigation links.\n\n" * 1800 + real
+        self.assertIn(real, excerpt_choices(long_page, "What was the recorded duration?").values())
 
     def test_research_preserves_valid_candidates_from_mixed_response(self):
         def mixed_transport(url, key, payload):
             result = self.transport(url, key, payload)
             if url.endswith("/completions") and payload["response_format"]["type"] == "json_object":
                 message = result["choices"][0]["message"]
-                valid = json.loads(message["content"])["candidates"][0]
+                obj = json.loads(message["content"])
+                valid = obj["findings"][0]
                 message["content"] = json.dumps(
-                    {"candidates": [valid, dict(valid, quote="An invented quote")]}
+                    dict(obj, findings=[valid, dict(valid, excerpt="E999")])
                 )
             return result
 
@@ -491,9 +489,98 @@ class ResearchTests(unittest.TestCase):
         self.assertEqual(len(view["candidates"]), 1)
         self.assertEqual(view["after"]["origins"], 0)
         self.assertIn(
-            "Pending review · 1 failed source or quote verification",
+            "Assessed · 1 invalid excerpt reference(s)",
             {lead["doc"]["status"] for lead in view["leads"]},
         )
+
+    def test_formal_scope_check_finds_conflict_outside_first_shortlist(self):
+        question = "The U.S. cleared a diagnostic test for people aged 65 or older."
+        release = "The agency announcement says the test is intended for symptomatic adults 65 and older."
+        label = "The formal indication is for symptomatic adults 60 and older in specialty care."
+        release_url = "https://www.fda.gov/news-events/press-announcements/diagnostic"
+        label_url = "https://www.accessdata.fda.gov/cdrh_docs/pdf00/test.pdf"
+        searches = []
+        def transport(url, key, payload):
+            if url.endswith("/search"):
+                searches.append(payload)
+                site = release_url if len(searches) == 1 else label_url
+                return {"results": [{"url": site, "title": "Diagnostic record"}]}
+            if url.endswith("/extract"):
+                address = payload["urls"][0]
+                return {"results": [{"url": address, "raw_content": release if address == release_url else label}]}
+            ctx = json.loads(payload["messages"][1]["content"])
+            if "excerpts" in ctx:
+                formal = ctx["url"] == label_url
+                obj = dict(role="formal_record" if formal else "announcement", followup_query="",
+                           findings=[dict(excerpt="E1", verdict="supports",
+                                          reason="The record describes the eligible adults." if formal else "The release says 65.",
+                                          scope="Symptomatic adults", attribution="Agency")])
+            else:
+                self.assertFalse(ctx["remaining_sources"])
+                self.assertEqual({p["source_role"] for p in ctx["passages"].values()}, {"announcement","formal_record"})
+                formal_id = next(k for k,v in ctx["passages"].items() if v["source_role"] == "formal_record")
+                obj = dict(action="enough", conclusion="qualified", source="", passages=list(ctx["passages"]),
+                           corrections=[dict(passage=formal_id, verdict="qualifies", reason="The minimum age differs.")],
+                           reason="The release says 65 and older. The formal record says 60 and older.")
+            return {"choices":[{"message":{"content":json.dumps(obj)}}]}
+        self.app.config["PROVIDER_TRANSPORT"] = transport
+        result = self.client.post("/api/research", json=dict(question=question, request_id=self.run_id)).json
+        view = self.client.get("/api/" + result["case"] + "/view").json
+        self.assertEqual(len(searches), 2)
+        self.assertEqual(searches[1]["include_domains"], ["accessdata.fda.gov"])
+        self.assertEqual(view["runs"][0]["conclusion"], "qualified")
+        self.assertEqual(len(view["runs"][0]["passages"]), 2)
+        formal = next(c["passage"] for c in view["candidates"] if c["passage"]["source_role"] == "formal_record")
+        self.assertEqual((formal["initial_verdict"],formal["verdict"]), ("supports","qualifies"))
+        self.assertEqual(view["after"]["origins"], 0)
+        self.assertEqual({p["passage"]["text"] for p in view["candidates"]}, {label,release})
+
+    def test_missing_formal_record_cannot_be_called_sufficient(self):
+        def transport(url, key, payload):
+            if url.endswith("/search"):
+                sites = [] if "include_domains" in payload else [{"url":"https://example.org/a", "title":"Coverage"}]
+                return {"results": sites}
+            return self.transport(url,key,payload)
+        self.app.config["PROVIDER_TRANSPORT"] = transport
+        result = self.client.post("/api/research", json={"question":"The FDA cleared a diagnostic test for adults."}).json
+        view = self.client.get("/api/" + result["case"] + "/view").json
+        self.assertEqual(len(view["candidates"]), 1)
+        self.assertEqual(view["runs"][0]["conclusion"], "inconclusive")
+        self.assertIn("formal FDA record", view["runs"][0]["stop_reason"])
+
+    def test_repeated_bad_assessments_stop_without_reading_five_pages(self):
+        def transport(url, key, payload):
+            if url.endswith("/search"):
+                return {"results": [dict(url=f"https://example.org/source-{i}", title="Report") for i in range(5)]}
+            if url.endswith("/extract"):
+                return {"results": [dict(url=payload["urls"][0], raw_content="This source contains an actual sentence about the fictional trial.")]}
+            if payload["response_format"]["type"] == "json_object":
+                return {"choices": [{"message":{"content":"{}"}}]}
+            return self.transport(url, key, payload)
+        self.app.config["PROVIDER_TRANSPORT"] = transport
+        result = self.client.post("/api/research", json={"question":"How long did the trial take?"}).json
+        data = self.client.get(f"/api/{result['case']}/view").json
+        self.assertEqual(len(data["leads"]), 2)
+        self.assertEqual(data["runs"][0]["stop_kind"], "error")
+        self.assertEqual(data["runs"][0]["conclusion"], "inconclusive")
+        self.assertFalse(data["candidates"])
+
+    def test_legacy_assessment_uses_stored_quote_once(self):
+        case = self.client.post("/api/research", json={"question":"Did the trial take longer?"}).json["case"]
+        path = self.directory / (case + ".rl")
+        with connection(path) as db:
+            db.execute("MATCH (p:Passage) REMOVE p.verdict, p.explanation, p.assessor")
+            db.execute("MATCH (l:Lead {status:'Assessed'}) SET l.status='Pending review'")
+        self.calls.clear()
+        result = self.client.post(f"/api/{case}/assess", json={"claim":"claim"})
+        self.assertEqual(result.status_code, 200)
+        self.assertIn("1 passage(s) assessed", result.json["status"])
+        self.client.post(f"/api/{case}/assess", json={"claim":"claim"})
+        self.assertEqual(len(self.calls), 1)
+        with connection(path) as db:
+            data = view(db, "claim")
+        self.assertEqual(data["candidates"][0]["passage"]["verdict"], "supports")
+        self.assertEqual(data["after"]["origins"], 0)
 
     def test_offline_and_missing_keys(self):
         self.assertEqual(

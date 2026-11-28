@@ -46,24 +46,26 @@ Relate traverses passage attribution, groups measurements and collections using 
 1. Run `make auth-init`. Put the Tavily key in `.auth/tavily_api_key` and the Nebius Token Factory key in `.auth/nebius_token_factory_api_key`, one value per file. Keep these files local.
 2. Stop the native prepared server and run `make live`, or run `make docker-live` to replace the prepared container. The live override mounts the two files read-only. `TAVILY_KEY_FILE` and `NEBIUS_KEY_FILE` override backend paths.
 3. Choose **New investigation** or **Find another independent source**. Extending a prepared case creates a private live copy. Choose **Search for sources** to see which pages are being read and which quotations are being checked. The dialog closes and opens the source map automatically when the search finishes, including when it finds zero pages.
-4. The source map shows how many pages were found and how many reviewed documents, measurements and verified origins support the claim. Cards sit at their publication date on a left-to-right timeline. Estimated dates are labeled, and pages with unknown dates stay together under **Date unknown**. Tap a card to read a passage, inspect its attribution and trace it to a measurement or collection. Use **Set aside** to challenge reviewed support, **Restore baseline** to undo the exclusion, or **Download .rl** to save the case. Page details retain retrieval times. Search history records run outcomes.
-5. Open **Review attribution** on a quotation match. Check the document, claim, method and population. Identify its source passage or measurement, or name a study, result and collection with a written justification. Claiming a new origin requires explicit confirmation of separate collection. Leave ambiguous candidates pending.
+4. Read the **AI finding** above the published timeline. Use **Inspect passage** to open a cited excerpt. Each source card shows whether its words support, qualify or contradict the claim, or leave it unresolved. The inspector gives the quotation, explanation, attribution and source link. Undated pages appear under **Date unknown**.
+5. The separate evidence counts come from traced reporting, measurements and collections in Relate. A document can establish what an agency announced without identifying an independent study. Use **Set aside**, **Restore baseline** and **Download .rl** to inspect the graph. Older investigations offer **Check saved passages with AI**, which assesses their stored quotations without retrieving the pages again.
 
-A live search gets a shortlist and checks one source at a time. A Token Factory research planner compares the remaining leads with passages already in Relate. It can select the next page, stop with cited passages that address the question, or stop with an unresolved gap. The map explains the stop. Open **Page details** to see why a page was selected. Source counts include only pages admitted for reading. Quotation matches still need human attribution review.
+The page judge selects identifiers assigned to excerpts of the retrieved text. A separate research planner checks the excerpts against the whole claim, can correct individual verdicts, decides whether to read more and cites the passages behind its answer. A targeted second search can look for a firsthand record missing from the original shortlist. For a U.S. device clearance, the search checks the FDA decision for the authorized scope. When that record is inaccessible the scope remains inconclusive.
 
-**Five live sources per investigation is a hard ceiling**, including follow-ups and pages that failed retrieval. Previously saved cases and prepared reference material are preserved. The lifetime page-read budget also counts retries. There is one shortlist search per launch. Defaults are:
+**Five live sources per investigation is a hard ceiling**, including extensions and failed reads. The server reserves each paid call before sending it. Loading a saved case spends no credits. The default settings are below.
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
 | `RESEARCH_PAGES` | 5 | Maximum live sources and page reads, configurable down to 1 |
 | `RESEARCH_SEARCHES` | 2 | Web searches across launches, 1–5 |
-| `NEBIUS_PLANNER_MODEL` | `deepseek-ai/DeepSeek-V4-Pro-0813` | Choose the next shortlisted source or explain a stop |
+| `NEBIUS_PLANNER_MODEL` | `deepseek-ai/DeepSeek-V4-Pro-0813` | Choose sources and synthesize the cited verdict |
 | `RESEARCH_PLANNER_CALLS` | 7 | Planning calls across launches, 1–10 |
-| `NEBIUS_MODEL` | `Qwen/Qwen3-30B-A3B-Instruct-2507` | Extract candidate quotations |
-| `RESEARCH_MODEL_CALLS` | 5 | Quotation checks across launches, 1–5 |
+| `NEBIUS_MODEL` | `Qwen/Qwen3-30B-A3B-Instruct-2507` | Assess passages selected by source-local ID |
+| `RESEARCH_MODEL_CALLS` | 5 | Page assessments across launches, 1–5 |
 | `RESEARCH_TIMEOUT` | 35 | Seconds per provider request, 1–60 |
 
 Each launch has an idempotency key. An invalid planner decision or a provider failure produces a visible outcome and preserves completed page imports. Paid calls have no automatic retries. [Tavily Search](https://docs.tavily.com/documentation/api-reference/endpoint/search) · [Tavily Extract](https://docs.tavily.com/documentation/api-reference/endpoint/extract) · [Token Factory structured output](https://docs.tokenfactory.nebius.com/ai-models-inference/json)
+
+For a reproducible paid test, start live mode and run `python3 scripts/check_live_claim.py fda`. Use `dart` for a supported claim or `wrong-target` for a contradicted one. Append `--case live-<id>` to check a saved result without using credits. [Recorded experiments](openspec/changes/build-second-source/verification.md#automatic-assessment-november-28-2026)
 
 ## Verify
 

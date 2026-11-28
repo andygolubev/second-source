@@ -13,7 +13,7 @@ Live mode SHALL use explicit backend file credentials, bounded Tavily Search and
 
 ### Requirement: Review and persistence
 
-Each candidate SHALL identify its page, scope, attribution and a short verbatim passage validated against retrieved text. Candidate interpretation SHALL require review before it can establish support.
+Each candidate SHALL identify its page, scope, attribution and a short verbatim passage validated against retrieved text. A schema-validated automatic assessment SHALL explain how that passage bears on the literal claim.
 
 #### Scenario: Review and persistence in an investigation
 
@@ -39,14 +39,29 @@ The live investigation dialog SHALL show the active operation, the page being re
 - **WHEN** the launch request fails before returning an investigation
 - **THEN** the dialog keeps the question and displays the error so the reader can retry
 
-### Requirement: Human attribution review
+### Requirement: Automatic assessment
 
-A live investigation SHALL retain quote-matched candidates for review and accept a human decision to associate a passage with an earlier reporting passage, a known measurement or a documented analysis and collection. A new collection SHALL require explicit confirmation and a written scope and attribution rationale.
+A live investigation SHALL select passages by source-local identifiers and retain their server-supplied text, source, scope, verdict, explanation and assessing model. A separate planner SHALL compare quotations across sources to produce a cited claim-level finding or an inconclusive result. Neither operation SHALL add a verified observation collection. Historical passages MAY be assessed on explicit request, without a new web search.
 
-#### Scenario: Review a new collection
+#### Scenario: Announcement and instrument differ
 
-- **WHEN** a reviewer identifies a study and measurement but leaves confirmation of separate collection unchecked for a previously unknown cohort
-- **THEN** the entire review rolls back, the passage remains pending and the verified-origin count stays unchanged
+- **WHEN** a U.S. device clearance announcement states one eligibility threshold and the formal decision states another
+- **THEN** seek the decision within the existing budgets and show both thresholds with inspectable citations, or report the formal scope unresolved if the record is unavailable
+
+#### Scenario: Invalid excerpt identifier
+
+- **WHEN** an assessor references text that the server did not supply for this document
+- **THEN** discard the reference, preserve other valid findings, and mark an entirely unusable response inconclusive
+
+#### Scenario: Detect a comparison with a different device
+
+- **WHEN** the cross-source check finds that a matched excerpt describes a predicate device or a different population
+- **THEN** it can correct that passage’s verdict and explanation while preserving its first assessment and quotation
+
+#### Scenario: Inspect an older case
+
+- **WHEN** a reader opens an older investigation with unassessed text
+- **THEN** identify those quotations as unassessed and offer a bounded automatic check in live mode, with no spending on page load
 
 ### Requirement: Adaptive research depth
 

@@ -13,7 +13,7 @@ const state = {
   live: false,
   version: 0,
 };
-let data, byId, reviewCandidate;
+let data, byId;
 function report(error) {
   $("notice").textContent = error.message;
   $("notice").hidden = false;
@@ -88,7 +88,7 @@ async function refresh() {
   $("scope").hidden = liveCase && data.claim.title === data.claim.scope;
   $("metrics").replaceChildren(
     ...[
-      ["documents", liveCase ? "Reviewed reporting documents" : "Reporting documents"],
+      ["documents", liveCase ? "Traced reporting documents" : "Reporting documents"],
       ["measurements", "Distinct measurements"],
       ["origins", "Verified origins"],
     ].map(([key, title]) => {
@@ -575,72 +575,6 @@ $("lookup").onsubmit = async (e) => {
 $("research").onclick = $("live-research").onclick = () =>
   openResearch({ case: state.case, claim: state.claim }, $("question").textContent);
 
-function openReview(p) {
-  reviewCandidate = p;
-  $("review-form").reset();
-  $("review-context").textContent =
-    data.claim.title +
-    " " +
-    data.claim.scope +
-    " · " +
-    p.publisher +
-    " · “" +
-    p.text +
-    "”";
-  $("review-mode").replaceChildren(
-    ...data.passages.map((r) =>
-      option(
-        "via:" + r.passage.id,
-        "Attributed to " + r.source.publisher + " · " + r.passage.text,
-      ),
-    ),
-    ...data.measurements.map((m) => option(m.id, m.title)),
-    option("", "Identify an analysis and its collection"),
-  );
-  $("study-names").replaceChildren(
-    ...data.studies.map((s) => option(s.title, s.title)),
-  );
-  $("collection-names").replaceChildren(
-    ...data.origins.map((s) => option(s.title, s.title)),
-  );
-  $("analysis-fields").hidden = Boolean($("review-mode").value);
-  $("review-status").textContent = "";
-  $("review-dialog").showModal();
-}
-$("review-mode").onchange = () => {
-  $("analysis-fields").hidden = Boolean($("review-mode").value);
-};
-$("review-form").onsubmit = async (e) => {
-  e.preventDefault();
-  const existing = $("review-mode").value;
-  const body = {
-    claim: state.claim,
-    passage: reviewCandidate.id,
-    reason: $("rationale").value,
-    mode: existing.startsWith("via:")
-      ? "passage"
-      : existing
-        ? "existing"
-        : "analysis",
-    ...(existing.startsWith("via:")
-      ? { via: existing.slice(4) }
-      : { measurement: existing || $("result-name").value }),
-    study: $("study-name").value,
-    collection: $("collection-name").value,
-    separate: $("separate").checked,
-  };
-  try {
-    await fetchJSON(api("review"), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    $("review-dialog").close();
-    await refresh();
-  } catch (err) {
-    $("review-status").textContent = err.message;
-  }
-};
 loadCases().then(refresh).then(() => {
   if (data.investigation.kind === "Live" && ["#live-map", "#search-history"].includes(location.hash)) {
     $("search-history").open = location.hash === "#search-history";
