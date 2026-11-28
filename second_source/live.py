@@ -136,7 +136,7 @@ def keys():
         except OSError:
             value = ""
         if not value:
-            raise ResearchError("Missing local credential file: " + name)
+            raise ResearchError("Live search needs both local key files. See the live research setup in the README.")
         out.append(value)
     return out
 
@@ -258,7 +258,7 @@ def research(path, claim, question, run, credentials, activity, send=post):
         except ResearchError as exc:
             node(db, "Run", dict(id=run, status=str(exc)))
             return str(exc)
-    activity.start("Tavily", "Search the web")
+    activity.start("Tavily", "Searching the web")
     try:
         response = send(
             "https://api.tavily.com/search",
@@ -267,7 +267,7 @@ def research(path, claim, question, run, credentials, activity, send=post):
         )
         results = response.get("results")
         if not isinstance(results, list):
-            raise ResearchError("Invalid Tavily search response")
+            raise ResearchError("Invalid response from web search")
         found = {}
         with connection(path) as db, transaction(db):
             by_url = {urlkey(d["url"]): d for d in catalog(db, "Document")}
@@ -342,7 +342,7 @@ def research(path, claim, question, run, credentials, activity, send=post):
         failures = 0
         for docid, (leadid, doc) in found.items():
             source = f"{urlsplit(doc['url']).hostname} · {doc['title']}"
-            activity.start("Tavily", "Retrieve page", source)
+            activity.start("Tavily", "Reading the page", source)
             try:
                 with connection(path) as db:
                     consume(db, "page", budget)
@@ -364,7 +364,7 @@ def research(path, claim, question, run, credentials, activity, send=post):
                 if not isinstance(raw, str) or len(norm(raw)) < 40:
                     raise ResearchError("Unresolved · insufficient page text")
                 activity.finish("Page text retrieved")
-                activity.start("Nebius", "Check passages", f"{source} · {inference_model()}")
+                activity.start("Nebius", "Checking quotations", source)
                 with connection(path) as db:
                     consume(db, "model", limit("RESEARCH_MODEL_CALLS", 3, 8))
                 candidates, rejected = extract_candidates(

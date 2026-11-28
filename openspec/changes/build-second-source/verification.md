@@ -39,6 +39,8 @@ The prepared application runs locally with the official embedded Relate 1.2.0 wh
 
 On November 28, 2026 the desktop and touch browser checks opened an existing local search and compared all seven displayed passages across three pages with the Relate API. The investigation had zero verified origins. The repeatable browser fixture exercises keyboard passage selection, a reviewed credit to another page, a failed retrieval, an empty search, discovery replay and an exclusion that removes and restores a verified origin. Run `BROWSER_PATH=/opt/brave.com/brave/brave make browser` on this machine. The fixture uses a private local store.
 
+The browser suite also launched a search, watched its quotation check, and verified automatic focus on the source map for partial and empty results. A rejected launch kept the question editable. A separate live browser run on November 28 submitted the Terra satellite question with a budget of one search, one page and one model call. The reader opened the Karmactive page automatically with two quote-matched passages pending review. One additional candidate failed source or quotation verification. The run used a temporary investigation.
+
 ## Measured workload
 
 `make benchmark` generated 120 reporting documents with fan-out and chains up to five attribution hops, sharing 12 measurements and 12 origins. On the native Linux aarch64 development VM with CPython 3.13.5, Relate 1.2.0 stored 274 nodes and 504 edges in 237,568 bytes. Across 31 warm executions of the distinct measurement/origin query, median wall time was 2.27 ms, minimum 2.16 ms and maximum 8.01 ms. These figures describe this fixture and process only. The benchmark prints the plan and timings on each run.

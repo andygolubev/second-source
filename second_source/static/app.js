@@ -610,13 +610,11 @@ function openResearch(extend) {
     : "Start a live investigation";
   $("live-query").value = extend ? $("question").textContent : "";
   $("live-mode").textContent = state.live
-    ? "Launch uses Tavily and Nebius. Each matched quotation enters review."
+    ? "We’ll search the web for sources and flag matching passages for review."
     : "Prepared mode is offline. Configure the two local key files and run make live to search.";
   $("launch").disabled = !state.live;
-  $("live-form").hidden = false;
   $("research-activity").hidden = true;
   $("activity-steps").replaceChildren();
-  $("view-investigation").hidden = true;
   $("live-status").textContent = "";
   $("modal").showModal();
 }
@@ -628,7 +626,7 @@ function showResearchActivity(steps) {
     row.dataset.state = step.state;
     const heading = el("div");
     heading.append(
-      el("strong", `${step.service} · ${step.action}`),
+      el("strong", step.action),
       el("span", { running: "In progress", done: "Done", unresolved: "Unresolved" }[step.state]),
     );
     row.append(heading);
@@ -643,11 +641,6 @@ $("new").onclick = () => openResearch(false);
 $("modal").addEventListener("cancel", (event) => {
   if (researchRunning) event.preventDefault();
 });
-$("view-investigation").onclick = () => {
-  $("modal").close();
-  $("live-map-title").focus();
-  $("live-map").scrollIntoView({block: "start"});
-};
 $("live-form").onsubmit = async (e) => {
   e.preventDefault();
   if (researchRunning || !state.live) return;
@@ -668,8 +661,7 @@ $("live-form").onsubmit = async (e) => {
         previous = snapshot;
         showResearchActivity(activity);
         const step = activity.at(-1);
-        const label = `${step.service} · ${step.action}`;
-        $("live-status").textContent = step.result ? `${label} · ${step.result}` : `${label}…`;
+        $("live-status").textContent = step.result ? `${step.action} · ${step.result}` : `${step.action}…`;
       }
     } catch {
       // The launch response still supplies the final activity if polling is interrupted.
@@ -689,8 +681,7 @@ $("live-form").onsubmit = async (e) => {
       }),
     });
     polling = false;
-    showResearchActivity(result.activity);
-    $("live-status").textContent = result.status;
+    $("live-status").textContent = "Opening your results…";
     state.case = result.case;
     history.replaceState(null, "", "?case=" + encodeURIComponent(result.case));
     await loadCases();
@@ -698,9 +689,10 @@ $("live-form").onsubmit = async (e) => {
     state.exclude = "";
     state.selected = "";
     await refresh();
-    $("live-form").hidden = true;
-    $("view-investigation").hidden = false;
-    $("view-investigation").focus();
+    $("search-history").open = result.status !== "Completed";
+    $("modal").close();
+    $("live-map-title").focus({ preventScroll: true });
+    $("live-map").scrollIntoView({ block: "start" });
   } catch (err) {
     $("live-status").textContent = err.message;
   } finally {

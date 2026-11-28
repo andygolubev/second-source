@@ -198,7 +198,7 @@ function renderLiveMap(investigation) {
     const metadata = $("reader-metadata");
     metadata.replaceChildren(el("strong", doc.title));
     if (published(doc)) metadata.append(el("p",
-      (doc.date || doc.published_at ? "Published · " : "Tavily publication or update estimate · ") + published(doc)
+      (doc.date || doc.published_at ? "Published · " : "Estimated publication or update date · ") + published(doc)
     ));
     if (doc.status && excerpts.length) metadata.append(el("p", doc.status));
     if (
@@ -222,7 +222,7 @@ function renderLiveMap(investigation) {
       metadata.append(
         el(
           "p",
-          "Found by Tavily" + found + " for “" + hit.question.trim() + "”.",
+          "Found in web search" + found + " for “" + hit.question.trim() + "”.",
         ),
       );
     }

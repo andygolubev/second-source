@@ -4,11 +4,14 @@ import json
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from threading import Thread
+from threading import Event, Thread
+from unittest.mock import patch
 from wsgiref.simple_server import make_server
+from werkzeug.serving import make_server as threaded_server
 from playwright.sync_api import sync_playwright, expect
 from second_source.app import create_app
 from second_source.graph import connection, counts, filters
+from second_source.live import ResearchError
 from second_source.news import news_view
 
 
@@ -64,6 +67,73 @@ def check_card_positions(board, selector, *, mobile=False):
         assert following["x"] >= previous["right"] - 1, groups
     if mobile and len(groups) >= 3:
         assert board.evaluate("b => b.parentElement.scrollWidth > b.parentElement.clientWidth")
+
+
+def check_live_launch(browser):
+    """Use the real launch and polling endpoints, with only external calls replaced."""
+    release = Event()
+    quote = "The instrument took readings for twenty-seven years."
+
+    def transport(url, key, payload):
+        if url.endswith("/search"):
+            pages = [
+                {"url": "https://mission.example/record", "title": "Mission record"},
+                {"url": "https://news.example/story", "title": "News coverage"},
+            ]
+            return {"results": [] if payload["query"] == "Empty search" else pages}
+        if url.endswith("/extract"):
+            address = payload["urls"][0]
+            if "news.example" in address:
+                raise ResearchError("Page unavailable")
+            return {"results": [{"url": address, "raw_content": quote}]}
+        assert url.endswith("/chat/completions")
+        assert release.wait(12), "Browser did not reach quotation checking"
+        document = json.loads(payload["messages"][1]["content"])["document"]
+        candidate = dict(document=document, quote=quote, claim=quote, scope="Mission",
+                         attribution="Mission record", kind="measurement")
+        return {"choices": [{"message": {"content": json.dumps({"candidates": [candidate]})}}]}
+
+    with TemporaryDirectory() as directory, patch("second_source.live.keys") as keys:
+        app = create_app(directory, live=True)
+        app.config["PROVIDER_TRANSPORT"] = transport
+        with threaded_server("127.0.0.1", 0, app, threaded=True) as server:
+            Thread(target=server.serve_forever, daemon=True).start()
+            page = browser.new_page()
+            try:
+                page.goto(f"http://127.0.0.1:{server.server_port}/?case=metr&new=1")
+                dialog = page.get_by_role("dialog")
+                query = dialog.get_by_label("Scoped research question")
+                launch = dialog.get_by_role("button", name="Search for sources")
+                query.fill("How long did the mission collect readings?")
+                keys.side_effect = ResearchError("Live search needs both local key files.")
+                launch.click()
+                expect(dialog.get_by_role("status")).to_contain_text("needs both local key files")
+                expect(query).to_have_value("How long did the mission collect readings?")
+                keys.side_effect = None
+                keys.return_value = ("fixture", "fixture")
+                launch.click()
+                expect(dialog.get_by_role("status")).to_contain_text("Checking quotations")
+                active_step = dialog.locator('[data-state="running"]')
+                expect(active_step).to_contain_text("mission.example · Mission record")
+                expect(active_step).to_contain_text("In progress")
+                assert all(label not in dialog.inner_text() for label in ("Tavily", "Nebius", "Qwen"))
+                release.set()
+                expect(dialog).to_have_count(0)
+                expect(page.locator("#live-map-title")).to_be_focused()
+                expect(page.locator("#live-totals")).to_contain_text("2 pages found")
+                expect(page.locator("#search-runs")).to_contain_text("Completed with unresolved requests")
+                expect(page.locator("#reader-passage")).to_contain_text(quote)
+
+                page.click("#new")
+                query.fill("Empty search")
+                launch.click()
+                expect(dialog).to_have_count(0)
+                expect(page.locator("#live-map-title")).to_be_focused()
+                expect(page.locator("#live-map-empty")).to_contain_text("returned no pages")
+            finally:
+                release.set()
+                page.close()
+                server.shutdown()
 
 
 def main():
@@ -236,6 +306,7 @@ def main():
         expect(page.locator("#news-timeline")).to_contain_text("No sources published yet")
         expect(page.locator("#news-play")).to_be_disabled()
         assert not errors, errors
+        check_live_launch(browser)
         browser.close()
         server.shutdown()
         print(

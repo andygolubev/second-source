@@ -184,7 +184,7 @@ class ResearchTests(unittest.TestCase):
                     [(step["service"], step["state"]) for step in activity],
                     [("Tavily", "done"), ("Tavily", "done"), ("Nebius", "running")],
                 )
-                self.assertIn("example.org · Page A", activity[-1]["detail"])
+                self.assertEqual(activity[-1]["detail"], "example.org · Page A")
                 self.assertNotIn("test fixture", response.get_data(as_text=True))
             finally:
                 resume.set()

@@ -22,12 +22,22 @@ Each candidate SHALL identify its page, scope, attribution and a short verbatim 
 
 ### Requirement: Live research activity
 
-The live investigation dialog SHALL show provider activity during a search, including the search service, each page being retrieved, and the model checking its passages. The dialog SHALL show outcomes and allow the reader to inspect the activity before opening the investigation.
+The live investigation dialog SHALL show the active operation, the page being read or checked, and each completed step. Interface labels SHALL use plain language and omit provider names and model identifiers. When the results are ready, the dialog SHALL close automatically and move keyboard focus to the source map.
 
 #### Scenario: Inspect work while extraction runs
 
 - **WHEN** Tavily finishes retrieving a page and a Nebius call for that page is still running
-- **THEN** the reader can see the completed retrieval, the page and model, and the active inference step before the investigation finishes
+- **THEN** the reader sees the page title and domain, a completed retrieval step, and an active quotation check
+
+#### Scenario: Open the results
+
+- **WHEN** a search finishes, including a search with unresolved requests or zero pages
+- **THEN** its source map or empty result appears without a second click, with failed run outcomes available in search history
+
+#### Scenario: Keep a failed launch editable
+
+- **WHEN** the launch request fails before returning an investigation
+- **THEN** the dialog keeps the question and displays the error so the reader can retry
 
 ### Requirement: Human attribution review
 
