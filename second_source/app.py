@@ -7,7 +7,7 @@ import tempfile
 import shutil
 from pathlib import Path
 
-from flask import Flask, abort, jsonify, render_template, request, send_file
+from flask import Flask, abort, jsonify, redirect, render_template, request, send_file
 from .news import NEWS_CASES, news_view
 from .graph import ROOT, LOCK, SEEDS, connection, view, catalog, dependents, rows, query
 
@@ -45,9 +45,11 @@ def create_app(directory=None, live=False):
     @app.get("/")
     def index():
         case = request.args.get("case", "elmo")
+        if case == "metr" and request.args.get("new") == "1":
+            return redirect("/?new=1")
         if case in NEWS_CASES:
-            return render_template("news.html", case=case, source_map=map_data(case))
-        return render_template("index.html", live_reader=bool(live_pattern.fullmatch(case)))
+            return render_template("news.html", case=case, source_map=map_data(case), live_enabled=live)
+        return render_template("index.html", live_reader=bool(live_pattern.fullmatch(case)), live_enabled=live)
 
     @app.get("/api/cases")
     def cases():

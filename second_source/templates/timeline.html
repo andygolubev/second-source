@@ -1,13 +1,7 @@
-{% macro timeline(prefix, title, modes=false) -%}
+{% macro timeline(prefix, title) -%}
 <section class="map-timeline" id="{{ prefix }}-timeline" aria-labelledby="{{ prefix }}-time-title">
   <div class="timeline-bar">
     <h3 tabindex="-1" id="{{ prefix }}-time-title">{{ title }}</h3>
-    {% if modes %}
-    <select id="{{ prefix }}-basis" aria-label="Timeline dates" hidden>
-      <option value="published">Published or updated</option>
-      <option value="found">Discovered</option>
-    </select>
-    {% endif %}
     <span class="timeline-status" role="status"></span>
     <button class="timeline-play" id="{{ prefix }}-play" type="button" disabled>Replay</button>
   </div>

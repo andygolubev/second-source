@@ -7,6 +7,8 @@
     <title>{{ source_map.investigation.title }} · Second Source</title>
     <link rel="stylesheet" href="/static/news.css" />
     <link rel="stylesheet" href="/static/timeline.css" />
+    <link rel="stylesheet" href="/static/reader.css" />
+    <script src="/static/reader.js" defer></script>
     <script src="/static/timeline.js" defer></script>
     <script src="/static/news.js" defer></script>
   </head>
@@ -16,14 +18,13 @@
       <div class="wrap">
         <a class="brand" href="/"
           ><img src="/static/images/source-mark.svg" width="36" height="32" alt="" />Second Source</a
-        ><span class="meta">Prepared examples</span>
+        >
+        {% include 'case-menu.html' %}
       </div>
     </header>
     <main class="wrap">
       <nav aria-label="Investigations">
-        <a class="nav-link start" id="new" href="/?case=metr&amp;new=1"
-          >+ New investigation</a
-        >
+        <button class="nav-link start" type="button" id="new">+ New investigation</button>
         <a
           class="tab"
           href="/?case=elmo"
@@ -97,6 +98,7 @@
         >
       </footer>
     </main>
+    {% include 'research.html' %}
     <!-- prettier-ignore -->
     <script type="application/json" id="data">{{ source_map | tojson }}</script>
   </body>

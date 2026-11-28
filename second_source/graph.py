@@ -222,6 +222,7 @@ def view(db, claim, **options):
         source_map = {
             "discoveries": rows(db, query("live_discoveries"), claim=claim),
             "matches": rows(db, query("live_map_passages"), claim=claim),
+            "evidence": rows(db, query("live_passage_evidence"), **params),
             "links": rows(db, query("live_map_links"), claim=claim),
             "attributions": rows(db, query("live_map_attributions"), claim=claim),
         }

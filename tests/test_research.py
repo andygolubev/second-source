@@ -214,7 +214,12 @@ class ResearchTests(unittest.TestCase):
             data["measurements"][0]["origins"].append("new")
             ingest(db, data)
         url = "/api/" + response.json["case"] + "/view"
-        self.assertEqual(self.client.get(url).json["after"]["origins"], 2)
+        live_view = self.client.get(url).json
+        self.assertEqual(live_view["after"]["origins"], 2)
+        traced = live_view["source_map"]["evidence"]
+        self.assertEqual({row["origin"] for row in traced}, {"new", "cohort"})
+        self.assertIn("reprint-timing", {row["passage"] for row in live_view["source_map"]["matches"]})
+        self.assertEqual(self.client.get(url + "?studies=trial").json["source_map"]["evidence"], [])
         self.assertEqual(self.client.get("/api/metr/view").json["after"]["origins"], 1)
         self.assertEqual(self.client.get("/api/metr/view").json["leads"], [])
 

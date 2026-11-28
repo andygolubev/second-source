@@ -10,8 +10,7 @@
   padding: 10px 14px; border-bottom: 1px solid #d2cdc2;
 }
 .map-timeline h3 { margin: 0; font: 700 14px/1.35 Inter, Arial, sans-serif; text-transform: none; letter-spacing: -.015em; }
-.timeline-status, .map-timeline select { color: #5b565c; font: 12px/1.4 Inter, Arial, sans-serif; }
-.map-timeline select { background: white; border: 1px solid #bbb3b8; border-radius: 4px; padding: 3px 5px; }
+.timeline-status { color: #5b565c; font: 12px/1.4 Inter, Arial, sans-serif; }
 .timeline-play {
   margin-left: auto; padding: 5px 12px; border: 1px solid #bbb3b8; border-radius: 16px;
   color: #332735; background: white; font: 620 12px/1.3 Inter, Arial, sans-serif;

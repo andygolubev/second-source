@@ -17,9 +17,9 @@ function renderLiveMap(investigation) {
     if (!hits.has(hit.document)) hits.set(hit.document, []);
     hits.get(hit.document).push(hit);
   }
-  const firstFound = (doc) =>
-    hits.get(doc.id)?.[0]?.found || doc.retrieved || "";
-  const pages = investigation.leads.map(({ doc }) => doc);
+  const documents = new Map(investigation.passages.map(({ source }) => [source.id, source]));
+  for (const { doc } of investigation.leads) documents.set(doc.id, doc);
+  const pages = [...documents.values()];
   const passages = new Map(
     [...investigation.passages, ...investigation.candidates].map(
       ({ passage }) => [passage.id, passage],
@@ -34,22 +34,38 @@ function renderLiveMap(investigation) {
         ?.push({ passage, pending: match.relation === "CANDIDATE_FOR" });
   }
 
+  const evidence = new Map();
+  for (const row of map.evidence) {
+    if (!evidence.has(row.passage)) evidence.set(row.passage, []);
+    evidence.get(row.passage).push(row);
+  }
   const number = (n, word) => n + " " + word + (n === 1 ? "" : "s");
   const total = $("live-totals");
   total.replaceChildren(
-    el("strong", number(pages.length, "page") + " found"),
+    el("strong", number(investigation.leads.length, "page") + " found"),
+    ...(pages.length > investigation.leads.length ?
+      [el("span", number(pages.length - investigation.leads.length, "prior source"))] : []),
     el("span", number(map.matches.length, "matching passage")),
   );
   const origins = investigation.after.origins;
-  $("live-status-label").textContent = state.exclude
-    ? "Evidence with exclusion applied"
-    : "Evidence behind the claim";
   $("live-origin").textContent = origins
     ? number(origins, "verified origin") +
       (origins === 1 ? " supports" : " support") +
       " this claim."
     : "No verified origin found in this investigation.";
   $("live-finding").dataset.verified = String(origins > 0);
+  const countLine = (counts) => number(counts.documents, "reviewed document") + " · " +
+    number(counts.measurements, "distinct measurement");
+  $("live-counts").textContent = countLine(investigation.after);
+  $("live-baseline").hidden = !state.exclude;
+  $("live-baseline").textContent = state.exclude ? "Before exclusion: " + countLine(investigation.before) +
+    " · " + number(investigation.before.origins, "verified origin") : "";
+  $("map-dependencies").hidden = !investigation.studies.length && !investigation.origins.length;
+  $("map-lookup").hidden = !map.matches.length && investigation.claims.length === 1;
+  const notes = investigation.related.map((item) => "Related study with a different scope: " + item.title);
+  if (investigation.frontier.length) notes.push("Some attribution continues beyond the six-hop trace limit.");
+  $("map-context").textContent = notes.join(" ");
+  $("map-context").hidden = !notes.length;
   const runs = investigation.runs;
   $("search-history").hidden = !runs.length;
   $("search-runs").replaceChildren(
@@ -71,15 +87,10 @@ function renderLiveMap(investigation) {
   const publisher = (doc) =>
     (doc.publisher || new URL(doc.url).hostname).replace(/^www\./i, "");
   const reader = $("live-map-detail");
-  const basis = $("live-map-basis");
   const published = (doc) => doc.date || doc.published_at || doc.estimated_page_date;
-  const hasPublished = pages.some((doc) => timelineDate(published(doc)));
-  basis.hidden = !hasPublished || !pages.some((doc) => timelineDate(firstFound(doc)));
-  basis.value = hasPublished && (basis.hidden || lastReading.basis !== "found") ? "published" : "found";
   const pageButtons = new Map();
+  const exclusion = state.exclude ? JSON.parse(state.exclude) : [];
   let page;
-  let steps;
-  let controls;
 
   function showPassage(match, index) {
     const { passage: p, pending } = match;
@@ -119,6 +130,23 @@ function renderLiveMap(investigation) {
     } else if (p.why) attribution.append(el("p", p.why));
     const content = $("reader-passage");
     content.replaceChildren(quote, attribution);
+    if (!pending) {
+      const records = evidence.get(p.id) || [];
+      const supporting = el("div");
+      supporting.className = "passage-links";
+      supporting.append(el("strong", "Evidence behind this passage"));
+      for (const row of records) {
+        const item = el("div");
+        item.append(el("strong", row.result), el("p", row.study + " · " + (row.collection || "Unknown evidence origin")));
+        supporting.append(item);
+      }
+      if (!records.length) {
+        const reasons = investigation.unresolved_paths.filter((path) => path.start === p.id).map((path) => path.reason);
+        supporting.append(el("p", state.exclude ? "No measurement traced with this exclusion." :
+          [...new Set(reasons)].join(" · ") || "No measurement traced for this passage."));
+      }
+      content.append(supporting);
+    }
     for (const credit of map.attributions.filter(
       (item) => item.passage === p.id,
     )) {
@@ -244,45 +272,50 @@ function renderLiveMap(investigation) {
       el("strong", publisher(doc)),
       el("small", number(matches.get(doc.id).length, "passage")),
     );
-    btn.append(meta, el("span", doc.title));
+    const excerpts = matches.get(doc.id);
+    const pending = excerpts.filter((match) => match.pending).length;
+    const traced = excerpts.filter(({ passage }) => evidence.get(passage.id)?.some((row) => row.origin)).length;
+    const reviewed = excerpts.length - pending - traced;
+    const labels = [];
+    if (traced) labels.push(traced + " traced to evidence");
+    if (reviewed) labels.push(reviewed + " reviewed");
+    if (pending) labels.push(pending + " pending review");
+    if (!labels.length) labels.push("No matching passage");
+    const failed = doc.status?.match(/(\d+) failed source or quote verification/);
+    if (failed) labels.push(number(Number(failed[1]), "failed check"));
+    else if (doc.status === "Candidate source or quotation failed verification") labels.push("Source or quote check failed");
+    if ((exclusion[0] === "documents" && doc.id === exclusion[1]) ||
+        (exclusion[0] === "publishers" && doc.publisher === exclusion[1])) labels.unshift("Set aside");
+    const verification = el("small", labels.join(" · "));
+    verification.className = "paper-verification";
+    verification.dataset.state = traced ? "traced" : pending ? "pending" : "unresolved";
+    btn.append(meta, el("span", doc.title), verification);
     btn.setAttribute("aria-controls", "live-map-detail");
     btn.title = matches.get(doc.id)[0]?.passage.text || doc.status || doc.title;
     pageButtons.set(doc.id, btn);
   }
 
-  function configureTimeline() {
-    controls?.stop();
-    const discovery = basis.value === "found";
-    steps = timelineGroups(pages, discovery ? firstFound : published, "page", { instant: discovery });
-    const days = new Set(steps.filter((step) => step.key).map((step) => step.key.slice(0, 10)));
-    const zone = days.size === 1 ? timelineDay.format(new Date([...days][0])) + " UTC" : "UTC";
-    const orderedPages = steps.flatMap((step) => step.items);
-    let initial = true;
-    controls = mountTimeline("live-map", {
-      steps,
-      cardsForStep: (step) => step.items.map((doc) => pageButtons.get(doc.id)),
-      title: discovery ? "Discovery timeline" : "Publication timeline",
-      status: (i) => {
-        if (!steps.length) return "No pages found yet";
-        const shown = steps.slice(0, i + 1).reduce((n, step) => n + step.items.length, 0);
-        const count = shown + " of " + number(pages.length, "page");
-        if (discovery) return count + " · " + zone + (hasPublished ? "" : " · Publication dates unavailable");
-        return pages.some((d) => d.estimated_page_date && !d.date && !d.published_at)
-          ? count + " · Estimated dates may reflect updates" : count;
-      },
-      onSelect: (i) => {
-        if (i < 0) return;
-        const preferred = initial && (pages.find((d) => d.id === lastReading.page) ||
-          orderedPages.find((d) => matches.get(d.id).length));
-        initial = false;
-        showPage(preferred || steps[i].items[0]);
-      },
-    });
-  }
-  basis.onchange = () => {
-    lastReading.basis = basis.value;
-    configureTimeline();
-  };
+  const steps = timelineGroups(pages, published, "page");
+  const orderedPages = steps.flatMap((step) => step.items);
+  let initial = true;
+  const controls = mountTimeline("live-map", {
+    steps,
+    cardsForStep: (step) => step.items.map((doc) => pageButtons.get(doc.id)),
+    status: (i) => {
+      if (!steps.length) return "No pages found yet";
+      const shown = steps.slice(0, i + 1).reduce((n, step) => n + step.items.length, 0);
+      const count = shown + " of " + number(pages.length, "page");
+      return pages.some((d) => d.estimated_page_date && !d.date && !d.published_at)
+        ? count + " · Estimated dates may reflect updates" : count;
+    },
+    onSelect: (i) => {
+      if (i < 0) return;
+      const preferred = initial && (pages.find((d) => d.id === lastReading.page) ||
+        orderedPages.find((d) => matches.get(d.id).length));
+      initial = false;
+      showPage(preferred || steps[i].items[0]);
+    },
+  });
   openLivePassage = (id) => {
     const doc = pages.find((d) => matches.get(d.id).some(({ passage }) => passage.id === id));
     if (!doc) return false;
@@ -295,6 +328,5 @@ function renderLiveMap(investigation) {
     reader.scrollIntoView({ block: "nearest" });
     return true;
   };
-  configureTimeline();
   closeLiveMap = () => controls.stop();
 }

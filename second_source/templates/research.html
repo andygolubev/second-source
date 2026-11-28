@@ -1,0 +1,23 @@
+<dialog id="modal" data-live="{{ 'true' if live_enabled else 'false' }}" aria-labelledby="dialog-title">
+  <form method="dialog" class="close">
+    <button id="close-research" aria-label="Close dialog">×</button>
+  </form>
+  <h2 id="dialog-title"></h2>
+  <form id="live-form">
+    <label
+      >Paste a claim or question<textarea
+        id="live-query"
+        autofocus
+        required
+        maxlength="400"
+      ></textarea>
+    </label>
+    <p id="live-mode"></p>
+    <button class="primary" id="launch">Search for sources</button>
+  </form>
+  <p id="live-status" role="status"></p>
+  <section id="research-activity" aria-labelledby="activity-title" hidden>
+    <h3 id="activity-title">Research activity</h3>
+    <ol id="activity-steps" tabindex="0" aria-labelledby="activity-title"></ol>
+  </section>
+</dialog>

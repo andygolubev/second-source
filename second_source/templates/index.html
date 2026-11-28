@@ -8,6 +8,8 @@
     <link rel="stylesheet" href="/static/style.css" />
     <link rel="stylesheet" href="/static/live-map.css" />
     <link rel="stylesheet" href="/static/timeline.css" />
+    <link rel="stylesheet" href="/static/reader.css" />
+    <script src="/static/reader.js" defer></script>
     <script src="/static/timeline.js" defer></script>
     <script src="/static/live-map.js" defer></script>
     <script src="/static/app.js" defer></script>
@@ -23,13 +25,10 @@
           <button class="primary" id="new">
             <b aria-hidden="true">+</b> New investigation
           </button>
-          <label class="case-select"
-            ><span>Open investigation</span>
-            <select id="case" aria-label="Investigation"></select
-          ></label>
           <a href="/">Repost maps</a>
           <a href="/?case=social" id="social-example">Explore a quote-post trail ↗</a>
         </nav>
+        {% include 'case-menu.html' %}
       </div>
     </header>
     <main>
@@ -41,7 +40,6 @@
             </div>
             <h1 id="headline" tabindex="-1">Opening investigation…</h1>
             <p id="scope"></p>
-            <p id="live-totals" hidden></p>
           </div>
           <div class="hero-art" aria-hidden="true">
             <img
@@ -53,11 +51,6 @@
             />
           </div>
         </div>
-        <aside id="live-finding" aria-label="Evidence status" hidden>
-          <span class="reader-label" id="live-status-label">Evidence behind the claim</span>
-          <p id="live-origin"></p>
-          <button type="button" id="live-research">Find more evidence <span aria-hidden="true">→</span></button>
-        </aside>
         <div id="metrics" class="metrics" aria-live="polite"></div>
       </section>
       <p id="notice" role="alert" hidden></p>
@@ -71,15 +64,20 @@
         <div class="live-map-heading">
           <div>
             <h2 id="live-map-title" tabindex="-1">Source map</h2>
-            <p>Choose a page to read its exact words and check who it credits.</p>
+            <p id="live-totals"></p>
           </div>
-          <details id="search-history" hidden>
-            <summary>Search history</summary>
-            <ul id="search-runs"></ul>
-          </details>
+          <div class="map-actions" id="map-actions">
+            <button type="button" id="live-research">Find more evidence</button>
+          </div>
         </div>
+        <div id="live-finding" role="status">
+          <p id="live-origin"></p>
+          <p id="live-counts"></p>
+          <p id="live-baseline" hidden></p>
+        </div>
+        <div id="map-controls"></div>
         <div id="live-map-chart">
-          {{ timeline('live-map', 'Source timeline', true) }}
+          {{ timeline('live-map', 'Published timeline') }}
           <div id="live-map-layout">
             <article id="live-map-detail" tabindex="-1" aria-labelledby="reader-heading">
               <a class="back-to-pages" href="#live-map-time-title">↑ Choose another page</a>
@@ -100,23 +98,36 @@
           </div>
         </div>
         <p id="live-map-empty" hidden></p>
+        <p id="map-context" hidden></p>
+        <div class="map-reference">
+          <details id="map-lookup">
+            <summary>Find a passage</summary>
+          </details>
+          <details id="map-dependencies">
+            <summary>Which claims depend on this evidence?</summary>
+          </details>
+          <details id="search-history" hidden>
+            <summary>Search history</summary>
+            <ul id="search-runs"></ul>
+          </details>
+        </div>
       </section>
-      <details id="evidence-tools" open>
-        <summary id="evidence-tools-label" hidden>Evidence counts, exclusions and export</summary>
-        <div id="live-metrics-slot"></div>
-        <div class="controls">
-          <label
-            >Finding
-            <select id="claim"></select
-          ></label>
-          <label
-            >Set aside
-            <select id="exclude" disabled></select
-          ></label>
-          <button id="restore" hidden>Restore baseline</button>
-          <a id="export" class="download"
-            >Download .rl <span aria-hidden="true">↓</span></a
-          >
+      <div id="prepared-reader"{% if live_reader %} hidden{% endif %}>
+        <div id="prepared-controls">
+          <div class="controls" id="evidence-controls">
+            <label
+              >Finding
+              <select id="claim"></select
+            ></label>
+            <label
+              >Set aside
+              <select id="exclude" disabled></select
+            ></label>
+            <button id="restore" hidden>Restore baseline</button>
+            <a id="export" class="download"
+              >Download .rl <span aria-hidden="true">↓</span></a
+            >
+          </div>
         </div>
         <div class="workspace" id="evidence-workspace">
           <article class="panel paths">
@@ -166,58 +177,45 @@
           </section>
           <section class="panel">
             <h2>Which claims depend on it?</h2>
-            <label
-              >Study or origin
-              <select id="dependency"></select
-            ></label>
-            <ul id="affected"></ul>
+            <div id="prepared-dependencies">
+              <div id="dependency-fields">
+                <label
+                  >Study or origin
+                  <select id="dependency"></select
+                ></label>
+                <ul id="affected"></ul>
+              </div>
+            </div>
           </section>
         </div>
         <section class="panel">
           <h2>Passage index</h2>
-          <form id="lookup">
-            <label
-              >Find a passage
-              <input
-                id="term"
-                maxlength="200"
-                required
-                placeholder="Search quoted words" /></label
-            ><button>Search index</button>
-          </form>
-          <ul id="matches"></ul>
+          <div id="prepared-lookup">
+            <div id="passage-lookup">
+              <form id="lookup">
+                <label
+                  >Find a passage
+                  <input
+                    id="term"
+                    maxlength="200"
+                    required
+                    placeholder="Search quoted words" /></label
+                ><button>Search index</button>
+              </form>
+              <ul id="matches"></ul>
+            </div>
+          </div>
           <h3>Reporting passages</h3>
           <div id="all-passages" class="chips"></div>
           <div id="unresolved"></div>
         </section>
-      </details>
+      </div>
       <footer>
         Second Source
         <span>Evidence in this investigation · Powered by Relate</span>
       </footer>
     </main>
-    <dialog id="modal" aria-labelledby="dialog-title">
-      <form method="dialog" class="close">
-        <button id="close-research" aria-label="Close dialog">×</button>
-      </form>
-      <h2 id="dialog-title"></h2>
-      <form id="live-form">
-        <label
-          >Scoped research question<textarea
-            id="live-query"
-            required
-            maxlength="400"
-          ></textarea>
-        </label>
-        <p id="live-mode"></p>
-        <button class="primary" id="launch">Search for sources</button>
-      </form>
-      <p id="live-status" role="status"></p>
-      <section id="research-activity" aria-labelledby="activity-title" hidden>
-        <h3 id="activity-title">Research activity</h3>
-        <ol id="activity-steps" tabindex="0" aria-labelledby="activity-title"></ol>
-      </section>
-    </dialog>
+    {% include 'research.html' %}
     <dialog id="review-dialog">
       <form method="dialog" class="close">
         <button aria-label="Close review">×</button>

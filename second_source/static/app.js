@@ -1,7 +1,4 @@
 "use strict";
-const $ = (id) => document.getElementById(id);
-const el = (tag, text) =>
-  Object.assign(document.createElement(tag), { textContent: text ?? "" });
 const option = (value, text) => new Option(text, value);
 const button = (text, fn) => {
   const b = el("button", text);
@@ -10,22 +7,13 @@ const button = (text, fn) => {
 };
 const state = {
   case: new URLSearchParams(location.search).get("case") || "metr",
-  claim: "",
+  claim: new URLSearchParams(location.search).get("claim") || "",
   exclude: "",
   selected: "",
   live: false,
   version: 0,
 };
-let data, byId, researchFromCase, requestId, reviewCandidate;
-let researchRunning = false;
-async function fetchJSON(url, options) {
-  const response = await fetch(url, options);
-  if (!response.ok) {
-    const detail = await response.json().catch(() => ({}));
-    throw new Error(detail.error || "Request failed (" + response.status + ")");
-  }
-  return response.json();
-}
+let data, byId, reviewCandidate;
 function report(error) {
   $("notice").textContent = error.message;
   $("notice").hidden = false;
@@ -47,14 +35,9 @@ function group(select, name, choices, key) {
   select.append(g);
 }
 async function loadCases() {
-  const result = await fetchJSON("/api/cases");
+  const result = await loadCaseMenu(state.case);
   state.live = result.live;
-  state.newsCases = new Set(result.cases.filter((c) => c.reader === "news").map((c) => c.id));
   if (!result.cases.some((item) => item.id === state.case)) state.case = "metr";
-  $("case").replaceChildren(
-    ...result.cases.map((c) => option(c.id, c.kind + " · " + c.title)),
-  );
-  $("case").value = state.case;
 }
 async function refresh() {
   const version = ++state.version;
@@ -71,15 +54,16 @@ async function refresh() {
   byId = new Map(data.passages.map((r) => [r.passage.id, r]));
   const liveCase = data.investigation.kind === "Live";
   document.body.classList.toggle("live-reader", liveCase);
-  const tools = $("evidence-tools");
-  if (tools.dataset.case !== state.case) {
-    tools.open = !liveCase;
-    tools.dataset.case = state.case;
+  $("prepared-reader").hidden = $("metrics").hidden = liveCase;
+  for (const [id, mapHome, preparedHome] of [
+    ["evidence-controls", "map-controls", "prepared-controls"],
+    ["export", "map-actions", "evidence-controls"],
+    ["passage-lookup", "map-lookup", "prepared-lookup"],
+    ["dependency-fields", "map-dependencies", "prepared-dependencies"],
+  ]) {
+    const home = $(liveCase ? mapHome : preparedHome);
+    if ($(id).parentElement !== home) home.append($(id));
   }
-  $("evidence-tools-label").hidden = !liveCase;
-  const metricHome = liveCase ? $("live-metrics-slot") : $("headline").closest(".case-poster");
-  if ($("metrics").parentElement !== metricHome) metricHome.append($("metrics"));
-  $("live-finding").hidden = $("live-totals").hidden = !liveCase;
   const plainHeading = liveCase || data.wording.length > 0;
   $("headline").closest(".case-poster").classList.toggle("live-case", plainHeading);
   $("social-example").hidden = state.case === "social";
@@ -149,6 +133,9 @@ async function refresh() {
   );
   ex.value = state.exclude;
   ex.disabled = false;
+  $("claim").parentElement.hidden = liveCase && data.claims.length === 1;
+  ex.parentElement.hidden = liveCase && !data.before.documents && !state.exclude;
+  $("evidence-controls").hidden = liveCase && $("claim").parentElement.hidden && ex.parentElement.hidden;
   $("restore").hidden = !state.exclude;
   $("export").href = api("export");
   $("map-note").textContent =
@@ -161,7 +148,8 @@ async function refresh() {
     $("map-note").textContent += " The six-hop traversal bound was reached.";
   if (liveCase && !data.paths.length && data.candidates.length)
     $("map-note").textContent += " Choose a page on the source map to review its passages.";
-  renderEvidenceTimeline();
+  if (liveCase) evidenceTimeline?.stop();
+  else renderEvidenceTimeline();
   $("all-passages").replaceChildren(
     ...data.passages.map((r) =>
       button(r.source.publisher, () => mark(r.passage.id)),
@@ -172,7 +160,6 @@ async function refresh() {
   if (data.unresolved_paths.length) issues.append(el("h3", "Unresolved evidence paths"));
   for (const path of data.unresolved_paths)
     issues.append(el("p", path.reason + " · " + path.passages.join(" → ")));
-  $("evidence-workspace").hidden = liveCase && !data.paths.length;
   renderLiveMap(data);
   renderWording();
   for (const s of data.related)
@@ -544,20 +531,6 @@ async function dependencies() {
     ),
   );
 }
-async function chooseCase(id) {
-  if (state.newsCases.has(id)) {
-    location.assign("/?case=" + encodeURIComponent(id));
-    return;
-  }
-  state.case = id;
-  history.replaceState(null, "", "?case=" + encodeURIComponent(id));
-  state.claim = "";
-  state.exclude = "";
-  state.selected = "";
-  $("matches").replaceChildren();
-  return refresh();
-}
-$("case").onchange = (e) => chooseCase(e.target.value).catch(report);
 $("claim").onchange = (e) => {
   state.claim = e.target.value;
   state.exclude = "";
@@ -599,111 +572,9 @@ $("lookup").onsubmit = async (e) => {
     report(err);
   }
 };
-function openResearch(extend) {
-  researchRunning = false;
-  requestId = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
-  researchFromCase = extend;
-  $("dialog-title").textContent = extend
-    ? "Search for independent evidence"
-    : "Start a live investigation";
-  $("live-query").value = extend ? $("question").textContent : "";
-  $("live-mode").textContent = state.live
-    ? "We’ll search the web for sources and flag matching passages for review."
-    : "Prepared mode is offline. Configure the two local key files and run make live to search.";
-  $("launch").disabled = !state.live;
-  $("research-activity").hidden = true;
-  $("activity-steps").replaceChildren();
-  $("live-status").textContent = "";
-  $("modal").showModal();
-}
-function showResearchActivity(steps) {
-  const list = $("activity-steps");
-  $("research-activity").hidden = !steps.length;
-  list.replaceChildren(...steps.map((step) => {
-    const row = el("li");
-    row.dataset.state = step.state;
-    const heading = el("div");
-    heading.append(
-      el("strong", step.action),
-      el("span", { running: "In progress", done: "Done", unresolved: "Unresolved" }[step.state]),
-    );
-    row.append(heading);
-    if (step.detail) row.append(el("small", step.detail));
-    if (step.result) row.append(el("small", step.result));
-    return row;
-  }));
-  list.scrollTop = list.scrollHeight;
-}
-$("research").onclick = $("live-research").onclick = () => openResearch(true);
-$("new").onclick = () => openResearch(false);
-$("modal").addEventListener("cancel", (event) => {
-  if (researchRunning) event.preventDefault();
-});
-$("live-form").onsubmit = async (e) => {
-  e.preventDefault();
-  if (researchRunning || !state.live) return;
-  researchRunning = true;
-  $("launch").disabled = true;
-  $("close-research").disabled = true;
-  $("live-query").readOnly = true;
-  $("live-status").textContent = "Starting investigation…";
-  const run = requestId;
-  let polling = true;
-  let timer;
-  let previous = "[]";
-  async function pollActivity() {
-    try {
-      const { activity } = await fetchJSON(`/api/research/${run}/activity`, { cache: "no-store" });
-      const snapshot = JSON.stringify(activity);
-      if (polling && activity.length && snapshot !== previous) {
-        previous = snapshot;
-        showResearchActivity(activity);
-        const step = activity.at(-1);
-        $("live-status").textContent = step.result ? `${step.action} · ${step.result}` : `${step.action}…`;
-      }
-    } catch {
-      // The launch response still supplies the final activity if polling is interrupted.
-    } finally {
-      if (polling) timer = setTimeout(pollActivity, 650);
-    }
-  }
-  timer = setTimeout(pollActivity, 250);
-  try {
-    const result = await fetchJSON("/api/research", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        request_id: run,
-        question: $("live-query").value,
-        ...(researchFromCase ? { case: state.case, claim: state.claim } : {}),
-      }),
-    });
-    polling = false;
-    $("live-status").textContent = "Opening your results…";
-    state.case = result.case;
-    history.replaceState(null, "", "?case=" + encodeURIComponent(result.case));
-    await loadCases();
-    state.claim = result.claim;
-    state.exclude = "";
-    state.selected = "";
-    await refresh();
-    $("search-history").open = result.status !== "Completed";
-    $("modal").close();
-    $("live-map-title").focus({ preventScroll: true });
-    $("live-map").scrollIntoView({ block: "start" });
-  } catch (err) {
-    $("live-status").textContent = err.message;
-  } finally {
-    polling = false;
-    clearTimeout(timer);
-    researchRunning = false;
-    $("close-research").disabled = false;
-    $("live-query").readOnly = false;
-    $("launch").disabled = !state.live;
-  }
-};
+$("research").onclick = $("live-research").onclick = () =>
+  openResearch({ case: state.case, claim: state.claim }, $("question").textContent);
+
 function openReview(p) {
   reviewCandidate = p;
   $("review-form").reset();
@@ -771,10 +642,9 @@ $("review-form").onsubmit = async (e) => {
   }
 };
 loadCases().then(refresh).then(() => {
-  const url = new URL(location.href);
-  if (url.searchParams.get("new") === "1") {
-    openResearch(false);
-    url.searchParams.delete("new");
-    history.replaceState(null, "", url);
+  if (data.investigation.kind === "Live" && ["#live-map", "#search-history"].includes(location.hash)) {
+    $("search-history").open = location.hash === "#search-history";
+    $("live-map-title").focus({ preventScroll: true });
+    $("live-map").scrollIntoView({ block: "start" });
   }
 }).catch(report);

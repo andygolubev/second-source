@@ -24,7 +24,7 @@ def seed_pending_search(directory):
                 (r:Run {id:'run',claim:'claim',question:'Timing search',status:'Completed'}),
                 (hit:Discovery {id:'hit',retrieved:'2026-01-01T11:00:00Z'}),
                 (d:Document {id:'page',publisher:'example.org',estimated_page_date:'2024-12-01',title:'A timing result',url:'https://example.org/page'}),
-                (lead:Lead {id:'lead',status:'Pending review'}),
+                (lead:Lead {id:'lead',status:'Pending review · 1 failed source or quote verification'}),
                 (p:Passage {id:'quote',document:'page',text:'The sample took longer.',why:'A reported result'}),
                 (p2:Passage {id:'quote2',claim:'claim',document:'page',publisher:'example.org',text:'The article credits the time log.'}),
                 (origin:Document {id:'log',publisher:'log.example',title:'The time log',url:'https://log.example/entry'}),
@@ -33,6 +33,10 @@ def seed_pending_search(directory):
                 (one:Claim {id:'single',title:'One result',scope:'Single',kind:'Single'}),
                 (one)<-[:LEAD_FOR]-(:Lead {status:'Pending review'})-[:DISCOVERED]->(d),
                 (:Claim {id:'empty',title:'Z empty search',scope:'Another question',kind:'Empty'}),
+                (u:Claim {id:'undated',title:'Undated source',scope:'Unknown publication day'}),
+                (u)<-[:LEAD_FOR]-(:Lead {status:'Page unavailable'})-[:DISCOVERED]->(missing),
+                (:Run {claim:'undated',question:'Undated source',status:'Completed'})-[:FOUND]->
+                    (:Discovery {retrieved:'2026-01-02T09:20:00Z'})-[:IDENTIFIES]->(missing),
                 (r)-[:FOUND]->(:Discovery {id:'hit2',retrieved:'2026-01-01T11:01:00Z'})-[:IDENTIFIES]->(origin),
                 (r)-[:FOUND]->(:Discovery {id:'hit3',retrieved:'2026-01-01T11:02:00Z'})-[:IDENTIFIES]->(missing),
                 (c)<-[:LEAD_FOR]-(:Lead {status:'Reviewed'})-[:DISCOVERED]->(origin),
@@ -69,6 +73,11 @@ def check_card_positions(board, selector, *, mobile=False):
         assert board.evaluate("b => b.parentElement.scrollWidth > b.parentElement.clientWidth")
 
 
+def open_case(page, case):
+    page.locator("#case-menu summary").click()
+    page.locator(f'#case-links a[href="/?case={case}"]').click()
+
+
 def check_live_launch(browser):
     """Use the real launch and polling endpoints, with only external calls replaced."""
     release = Event()
@@ -100,9 +109,13 @@ def check_live_launch(browser):
             Thread(target=server.serve_forever, daemon=True).start()
             page = browser.new_page()
             try:
-                page.goto(f"http://127.0.0.1:{server.server_port}/?case=metr&new=1")
+                page.goto(f"http://127.0.0.1:{server.server_port}/?case=star")
+                previous = page.url
+                page.get_by_role("button", name="New investigation").click()
                 dialog = page.get_by_role("dialog")
-                query = dialog.get_by_label("Scoped research question")
+                query = dialog.get_by_label("Paste a claim or question")
+                expect(query).to_be_focused()
+                assert page.url == previous
                 launch = dialog.get_by_role("button", name="Search for sources")
                 query.fill("How long did the mission collect readings?")
                 keys.side_effect = ResearchError("Live search needs both local key files.")
@@ -183,10 +196,20 @@ def main():
         expect(phone.locator("#name")).to_have_text("KVIA")
         assert phone.evaluate("document.documentElement.scrollWidth <= innerWidth")
         phone.close()
+        before_prompt = page.url
         page.click("#new")
         expect(page.locator("#modal")).to_be_visible()
+        expect(page.locator("#live-query")).to_be_focused()
+        assert page.url == before_prompt
         expect(page.locator("#launch")).to_be_disabled()
         page.keyboard.press("Escape")
+        expect(page.locator("#new")).to_be_focused()
+        page.locator("#case-menu summary").focus()
+        page.keyboard.press("Enter")
+        expect(page.locator('#case-links [aria-current="page"]')).to_have_text("The chorizo star")
+        page.keyboard.press("Escape")
+        expect(page.locator("#case-menu summary")).to_be_focused()
+        open_case(page, "metr")
         expect(page.locator("h1")).to_contain_text("19%")
         expect(page.locator(".metric strong")).to_have_text(["5", "1", "1"])
         dates = page.locator("#evidence-timeline .timeline-stop")
@@ -225,7 +248,7 @@ def main():
         download.value.save_as(path)
         with connection(path) as db:
             assert counts(db, filters("estimate"))["origins"] == 1
-        page.select_option("#case", "synthetic")
+        open_case(page, "synthetic")
         page.select_option("#claim", "latency")
         expect(page.locator("#headline")).to_contain_text("latency")
         page.select_option("#dependency", '["Study","s1"]')
@@ -244,13 +267,17 @@ def main():
         page.locator("#wording-board .quote-post:visible", has_text="@elsieyork").click()
         expect(page.locator("#wording-board mark:visible")).to_have_text(["19% slower", "in this test"])
         expect(page.locator(".metric strong")).to_have_text(["2", "1", "1"])
-        page.select_option("#case", "star")
+        open_case(page, "star")
         expect(page.locator("#stats")).to_contain_text("10 copies")
         page.goto(f"http://127.0.0.1:{server.server_port}/?case={pending_case}")
         expect(page.locator("#live-map-title")).to_be_visible()
         expect(page.locator("#live-map-board .source-paper")).to_have_count(3)
         expect(page.locator("#live-totals")).to_contain_text("3 matching passages")
         expect(page.locator("#live-origin")).to_have_text("1 verified origin supports this claim.")
+        expect(page.locator("#live-map #live-counts")).to_contain_text("1 distinct measurement")
+        expect(page.locator("#live-map #export")).to_be_visible()
+        expect(page.locator("#live-map-board .source-paper", has_text="A timing result")).to_contain_text("1 pending review")
+        expect(page.locator("#live-map-board .source-paper", has_text="A timing result")).to_contain_text("1 failed check")
         unknown = page.locator('#live-map-board [data-date=""]')
         expect(unknown.locator(".source-paper")).to_have_count(2)
         expect(unknown.locator(".timeline-stop")).to_contain_text("Date unknown")
@@ -259,18 +286,18 @@ def main():
         page.get_by_role("button", name="Read passage 2 of 2").focus()
         page.keyboard.press("Enter")
         expect(page.locator("#reader-passage")).to_contain_text("Attribution reviewed")
+        expect(page.locator("#reader-passage")).to_contain_text("Time log")
         page.get_by_role("button", name="Read the passage from log.example").click()
         expect(page.locator("#reader-passage blockquote")).to_have_text("“Our log recorded the time.”")
         expect(page.locator("#reader-link")).to_have_attribute("href", "https://log.example/entry")
         page.locator("#live-map-board .time-cards").get_by_role("button", name="missing.example").click()
         expect(page.locator("#reader-passage")).to_contain_text("Provider HTTP 503")
-        expect(page.locator("#live-map-time-title")).to_have_text("Publication timeline")
+        expect(page.locator("#live-map-time-title")).to_have_text("Published timeline")
         page.locator("#live-map-timeline .timeline-stop").first.click()
         expect(page.locator("#live-map-board .source-paper:visible")).to_have_count(1)
         expect(page.locator("#live-map-timeline")).to_contain_text("2 undated")
-        page.select_option("#live-map-basis", "found")
-        expect(page.locator("#live-map-time-title")).to_have_text("Discovery timeline")
-        expect(page.locator("#live-map-timeline")).to_contain_text("Jan 1, 2026 UTC")
+        expect(page.locator("#live-map-timeline select")).to_have_count(0)
+        page.locator("#live-map-timeline .timeline-stop").last.click()
         check_card_positions(page.locator("#live-map-board"), ".source-paper")
         page.locator("#live-map-play").click()
         expect(page.locator("#live-map-board .source-paper:visible")).to_have_count(1)
@@ -281,9 +308,10 @@ def main():
         expect(page.locator("#live-map-detail")).to_be_focused()
         expect(page.locator("#reader-article")).to_have_text("A timing result")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-        page.locator("#evidence-tools-label").click()
+        expect(page.locator("#live-map #exclude")).to_be_visible()
         page.select_option("#exclude", '["studies","trial"]')
         expect(page.locator("#live-origin")).to_have_text("No verified origin found in this investigation.")
+        expect(page.locator("#live-baseline")).to_contain_text("1 verified origin")
         page.click("#restore")
         expect(page.locator("#live-origin")).to_have_text("1 verified origin supports this claim.")
         page.select_option("#claim", "single")
@@ -295,8 +323,13 @@ def main():
         expect(page.locator("#live-map-timeline")).to_contain_text("No pages found yet")
         expect(page.locator("#live-map-play")).to_be_disabled()
         expect(page.locator("#live-map-layout")).to_be_hidden()
-        page.select_option("#case", "metr")
-        expect(page.locator("#evidence-tools-label")).to_be_hidden()
+        page.select_option("#claim", "undated")
+        expect(page.locator("#live-map-timeline .timeline-stop")).to_have_text("Date unknown1 undated")
+        expect(page.locator("#live-map-play")).to_be_disabled()
+        page.locator("#reader-record summary").click()
+        expect(page.locator("#reader-record")).to_contain_text("UTC")
+        open_case(page, "metr")
+        expect(page.locator("#prepared-reader #exclude")).to_be_visible()
         page.locator("#attribution-diagram summary").click()
         expect(page.locator("#network")).to_be_visible()
         # Exercise the empty news map in this test's disposable store.
@@ -305,6 +338,10 @@ def main():
         page.goto(f"http://127.0.0.1:{server.server_port}/?case=star")
         expect(page.locator("#news-timeline")).to_contain_text("No sources published yet")
         expect(page.locator("#news-play")).to_be_disabled()
+        page.goto(f"http://127.0.0.1:{server.server_port}/?case=metr&new=1")
+        expect(page.locator("#live-query")).to_be_focused()
+        expect(page.locator("#news-timeline")).to_be_attached()
+        assert "case=metr" not in page.url
         assert not errors, errors
         check_live_launch(browser)
         browser.close()

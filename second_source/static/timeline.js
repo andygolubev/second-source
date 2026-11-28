@@ -3,50 +3,29 @@
 const timelineDay = new Intl.DateTimeFormat("en-US", {
   month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
 });
-const timelineClock = new Intl.DateTimeFormat("en-GB", {
-  hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "UTC",
-});
-
-function timelineDate(value, instant = false) {
+function timelineDate(value) {
   if (!value) return "";
   const date = new Date(value);
   if (!Number.isFinite(date.valueOf())) return "";
-  const utc = date.toISOString();
-  return instant ? utc : utc.slice(0, 10);
+  return date.toISOString().slice(0, 10);
 }
 
 // Each item enters the map at one stop. The optional final overview includes
 // undated records without placing them on a made-up date.
-function timelineGroups(items, when, unit, { instant = false, caption } = {}) {
+function timelineGroups(items, when, unit) {
   const groups = new Map();
   for (const item of items) {
-    const key = timelineDate(when(item), instant);
+    const key = timelineDate(when(item));
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(item);
   }
   const keys = [...groups.keys()].filter(Boolean).sort();
-  const singleDay = instant && new Set(keys.map((key) => key.slice(0, 10))).size === 1;
-  const sharedSeconds = new Set();
-  if (instant) {
-    for (let i = 1; i < keys.length; i++) {
-      const second = keys[i].slice(0, 19);
-      if (keys[i - 1].startsWith(second)) sharedSeconds.add(second);
-    }
-  }
   if (groups.has("")) keys.push("");
   return keys.map((key) => {
     const items = groups.get(key);
-    let label = "Date unknown";
-    if (key) {
-      label = timelineDay.format(new Date(key));
-      if (instant) {
-        const clock = timelineClock.format(new Date(key)) + (sharedSeconds.has(key.slice(0, 19)) ? key.slice(19, 23) : "");
-        label = singleDay ? clock : label + " · " + clock;
-      }
-    }
     return {
-      key, items, label,
-      caption: !key ? items.length + " undated" : caption ? caption(items) : items.length + " " + unit + (items.length === 1 ? "" : "s"),
+      key, items, label: key ? timelineDay.format(new Date(key)) : "Date unknown",
+      caption: key ? items.length + " " + unit + (items.length === 1 ? "" : "s") : items.length + " undated",
     };
   });
 }

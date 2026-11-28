@@ -41,9 +41,27 @@ The reader SHALL place source cards above or below their recorded date on a sing
 #### Scenario: Open a live investigation without publication dates
 
 - **WHEN** the store contains discovery times and lacks source dates
-- **THEN** the map labels the timeline as discovery, shows recorded UTC times and identifies the missing publication dates. Where a provider supplies an estimated publication or update date, the reader can distinguish it from a discovery time.
+- **THEN** the Published timeline groups those pages under “Date unknown”. Retrieval times remain available in page details. An estimated publication or update date is labeled as an estimate.
 
 #### Scenario: Open a sparse or undated map
 
 - **WHEN** a map contains zero records, one record or undated records
 - **THEN** the timeline remains visible. An empty map shows an empty state, undated records remain accessible and replay is disabled when there are fewer than two stops.
+
+### Requirement: Investigation navigation
+
+Every reader SHALL offer a right-aligned Open investigations menu with links to saved and prepared cases and an indication of the current case. New investigation SHALL open a blank prompt dialog on the current page and focus its input.
+
+#### Scenario: Start from a repost map
+
+- **WHEN** the reader opens New investigation and then dismisses it
+- **THEN** the same map, URL and selected source remain in place and focus returns to the launch button
+
+### Requirement: Evidence in the live source map
+
+The live map SHALL show the claim’s counts, source review states, available exclusions and export action. The inspector SHALL identify the measurement, study and collection traced from a reviewed passage under the selected exclusion.
+
+#### Scenario: Challenge verified evidence in place
+
+- **WHEN** a reader sets aside the only supporting study on the live map
+- **THEN** the map shows zero verified origins alongside the baseline, the passage inspector reflects the exclusion, and restoring the baseline restores its verified evidence
