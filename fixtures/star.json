@@ -1,0 +1,297 @@
+{
+  "id": "star",
+  "kind": "Prepared",
+  "reader": "news",
+  "title": "The chorizo star",
+  "headline": "The star photo that was",
+  "accent": "a slice of chorizo",
+  "summary": "A physicist posted a supposed Webb telescope image, then explained the joke. Trace the correction from local news sites back to the posts.",
+  "selected": "ABC17",
+  "lead": "CNN",
+  "nodes": [
+    {
+      "day": "2022-07-31",
+      "excerpt": "Elle a été prise par le JWST.",
+      "id": "Klein1",
+      "kind": "tweet",
+      "label": "The star photo",
+      "note": "Klein captions the image as Proxima Centauri and credits the Webb telescope. The image was a slice of chorizo.",
+      "proof": "Post text, author, permalink and date checked against the X embed.",
+      "pub": "@EtienneKlein",
+      "title": "The star photo",
+      "url": "https://x.com/EtienneKlein/status/1553765864553472003"
+    },
+    {
+      "day": "2022-07-31",
+      "excerpt": "relevait d’une forme d’amusement.",
+      "id": "Klein2",
+      "kind": "tweet",
+      "label": "The clarification",
+      "note": "Later that day Klein tells readers he shared the supposed star image as a joke.",
+      "proof": "Post text, author, permalink and date checked against the X embed.",
+      "pub": "@EtienneKlein",
+      "title": "The clarification",
+      "url": "https://x.com/EtienneKlein/status/1553864446623322113"
+    },
+    {
+      "day": "2022-08-03",
+      "excerpt": "Je viens présenter mes excuses",
+      "id": "Klein3",
+      "kind": "tweet",
+      "label": "The apology",
+      "note": "Klein apologizes and asks readers to be cautious about what an image appears to show.",
+      "proof": "Post text, author, permalink and date checked against the X embed.",
+      "pub": "@EtienneKlein",
+      "title": "The apology",
+      "url": "https://x.com/EtienneKlein/status/1554919931678019584"
+    },
+    {
+      "day": "2022-08-04",
+      "excerpt": "un message aux internautes ayant pris son tweet au premier degré",
+      "id": "TF1",
+      "kind": "report",
+      "label": "French-language coverage",
+      "note": "TF1 shows the original post, the clarification and the apology. All three X permalinks are present.",
+      "proof": "Publisher’s article text and attribution.",
+      "pub": "TF1",
+      "title": "\"Proxima du centaure\" : sa photo de chorizo trompe les internautes, le facétieux physicien s'excuse | TF1 Info",
+      "url": "https://www.tf1info.fr/sciences-et-innovation/photo-proxima-du-centaure-chorizo-un-canular-du-celebre-physicien-etienne-klein-affole-twitter-2228425.html"
+    },
+    {
+      "day": "2022-08-05",
+      "excerpt": "a photo of a slice of chorizo",
+      "id": "ABC17",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This website republishes CNN’s account of the correction.",
+      "proof": "The page carries The-CNN-Wire credit and the matching lead from Toyin Owoseje’s CNN report.",
+      "pub": "ABC 17 News",
+      "title": "Top scientist admits 'space telescope image' was actually a slice of chorizo",
+      "url": "https://abc17news.com/news/national-world/cnn-europe-mideast-africa/2022/08/05/top-scientist-admits-space-telescope-image-was-actually-a-slice-of-chorizo/"
+    },
+    {
+      "day": "2022-08-05",
+      "excerpt": "a photo of a slice of chorizo",
+      "id": "CNN",
+      "kind": "report",
+      "label": "Toyin Owoseje",
+      "note": "The reporter embeds the original post and describes the correction. The syndicated copies carry this account.",
+      "proof": "Publisher’s article text and attribution.",
+      "pub": "CNN",
+      "title": "Scientist admits ‘space telescope image’ was actually a slice of chorizo | CNN",
+      "url": "https://www.cnn.com/2022/08/05/europe/scientist-space-image-chorizo-intl-scli-scn"
+    },
+    {
+      "day": "2022-08-05",
+      "excerpt": "a photo of a slice of chorizo",
+      "id": "KESQ",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This website republishes CNN’s account of the correction.",
+      "proof": "The page carries The-CNN-Wire credit and the matching lead from Toyin Owoseje’s CNN report.",
+      "pub": "KESQ",
+      "title": "Top scientist admits 'space telescope image' was actually a slice of chorizo",
+      "url": "https://kesq.com/news/national-world/cnn-europe-mideast-africa/2022/08/05/top-scientist-admits-space-telescope-image-was-actually-a-slice-of-chorizo/"
+    },
+    {
+      "day": "2022-08-05",
+      "excerpt": "a photo of a slice of chorizo",
+      "id": "KIFI",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This website republishes CNN’s account of the correction.",
+      "proof": "The page carries The-CNN-Wire credit and the matching lead from Toyin Owoseje’s CNN report.",
+      "pub": "KIFI",
+      "title": "Top scientist admits 'space telescope image' was actually a slice of chorizo - Local News 8",
+      "url": "https://localnews8.com/news/national-world/cnn-europe-mideast-africa/2022/08/05/top-scientist-admits-space-telescope-image-was-actually-a-slice-of-chorizo/"
+    },
+    {
+      "day": "2022-08-05",
+      "excerpt": "a photo of a slice of chorizo",
+      "id": "KION",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This website republishes CNN’s account of the correction.",
+      "proof": "The page carries The-CNN-Wire credit and the matching lead from Toyin Owoseje’s CNN report.",
+      "pub": "KION",
+      "title": "Top scientist admits 'space telescope image' was actually a slice of chorizo",
+      "url": "https://kioncentralcoast.com/news/national-world/cnn-europe-mideast-africa/2022/08/05/top-scientist-admits-space-telescope-image-was-actually-a-slice-of-chorizo/"
+    },
+    {
+      "day": "2022-08-05",
+      "excerpt": "a photo of a slice of chorizo",
+      "id": "KRDO",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This website republishes CNN’s account of the correction.",
+      "proof": "The page carries The-CNN-Wire credit and the matching lead from Toyin Owoseje’s CNN report.",
+      "pub": "KRDO",
+      "title": "Top scientist admits 'space telescope image' was actually a slice of chorizo",
+      "url": "https://krdo.com/news/national-world/cnn-europe-mideast-africa/2022/08/05/top-scientist-admits-space-telescope-image-was-actually-a-slice-of-chorizo/"
+    },
+    {
+      "day": "2022-08-05",
+      "excerpt": "a photo of a slice of chorizo",
+      "id": "KSL",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This website republishes CNN’s account of the correction.",
+      "proof": "The page carries The-CNN-Wire credit and the matching lead from Toyin Owoseje’s CNN report.",
+      "pub": "KSL",
+      "title": "Top scientist admits 'space telescope image' was actually a slice of chorizo",
+      "url": "https://www.ksl.com/article/news/world/top-scientist-admits-space-telescope-image-was-actually-a-slice-of-chorizo/51561747"
+    },
+    {
+      "day": "2022-08-05",
+      "excerpt": "a photo of a slice of chorizo",
+      "id": "KTVZ",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This website republishes CNN’s account of the correction.",
+      "proof": "The page carries The-CNN-Wire credit and the matching lead from Toyin Owoseje’s CNN report.",
+      "pub": "KTVZ",
+      "title": "Top scientist admits 'space telescope image' was actually a slice of chorizo",
+      "url": "https://ktvz.com/news/national-world/cnn-europe-mideast-africa/2022/08/05/top-scientist-admits-space-telescope-image-was-actually-a-slice-of-chorizo/"
+    },
+    {
+      "day": "2022-08-05",
+      "excerpt": "a photo of a slice of chorizo",
+      "id": "KVIA",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This website republishes CNN’s account of the correction.",
+      "proof": "The page carries The-CNN-Wire credit and the matching lead from Toyin Owoseje’s CNN report.",
+      "pub": "KVIA",
+      "title": "Top scientist admits 'space telescope image' was actually a slice of chorizo",
+      "url": "https://kvia.com/news/us-world/cnn-europe-mideast-africa/2022/08/05/top-scientist-admits-space-telescope-image-was-actually-a-slice-of-chorizo/"
+    },
+    {
+      "day": "2022-08-05",
+      "excerpt": "a photo of a slice of chorizo",
+      "id": "KYMA",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This website republishes CNN’s account of the correction.",
+      "proof": "The page carries The-CNN-Wire credit and the matching lead from Toyin Owoseje’s CNN report.",
+      "pub": "KYMA",
+      "title": "Top scientist admits 'space telescope image' was actually a slice of chorizo",
+      "url": "https://kyma.com/cnn-europe-mideast-africa/2022/08/05/top-scientist-admits-space-telescope-image-was-actually-a-slice-of-chorizo/"
+    },
+    {
+      "day": "2022-08-05",
+      "excerpt": "a photo of a slice of chorizo",
+      "id": "WRAL",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This website republishes CNN’s account of the correction.",
+      "proof": "The page carries The-CNN-Wire credit and the matching lead from Toyin Owoseje’s CNN report.",
+      "pub": "WRAL",
+      "title": "Top scientist admits 'space telescope image' was actually a slice of chorizo",
+      "url": "https://www.wral.com/archive/20404946/"
+    },
+    {
+      "day": "2022-08-06",
+      "excerpt": "a slice of chorizo pork sausage",
+      "id": "PetaPixel",
+      "kind": "report",
+      "label": "Photography coverage",
+      "note": "The article quotes Klein’s apology and links to that post.",
+      "proof": "Publisher’s article text and attribution.",
+      "pub": "PetaPixel",
+      "title": "Top Scientist Admits Webb Telescope Star Photo Was Actually Chorizo",
+      "url": "https://petapixel.com/2022/08/06/top-scientist-admits-webb-telescope-star-photo-was-actually-chorizo/"
+    }
+  ],
+  "edges": [
+    {
+      "child": "CNN",
+      "parent": "Klein1",
+      "kind": "CITES_POST",
+      "proof": "Post permalink in the article."
+    },
+    {
+      "child": "TF1",
+      "parent": "Klein3",
+      "kind": "CITES_POST",
+      "proof": "Post permalink in the article."
+    },
+    {
+      "child": "TF1",
+      "parent": "Klein2",
+      "kind": "CITES_POST",
+      "proof": "Post permalink in the article."
+    },
+    {
+      "child": "TF1",
+      "parent": "Klein1",
+      "kind": "CITES_POST",
+      "proof": "Post permalink in the article."
+    },
+    {
+      "child": "PetaPixel",
+      "parent": "Klein3",
+      "kind": "CITES_POST",
+      "proof": "Post permalink in the article."
+    },
+    {
+      "child": "ABC17",
+      "parent": "CNN",
+      "kind": "REPUBLISHES",
+      "proof": "The page carries The-CNN-Wire credit and the matching lead from Toyin Owoseje’s CNN report."
+    },
+    {
+      "child": "KESQ",
+      "parent": "CNN",
+      "kind": "REPUBLISHES",
+      "proof": "The page carries The-CNN-Wire credit and the matching lead from Toyin Owoseje’s CNN report."
+    },
+    {
+      "child": "KIFI",
+      "parent": "CNN",
+      "kind": "REPUBLISHES",
+      "proof": "The page carries The-CNN-Wire credit and the matching lead from Toyin Owoseje’s CNN report."
+    },
+    {
+      "child": "KION",
+      "parent": "CNN",
+      "kind": "REPUBLISHES",
+      "proof": "The page carries The-CNN-Wire credit and the matching lead from Toyin Owoseje’s CNN report."
+    },
+    {
+      "child": "KRDO",
+      "parent": "CNN",
+      "kind": "REPUBLISHES",
+      "proof": "The page carries The-CNN-Wire credit and the matching lead from Toyin Owoseje’s CNN report."
+    },
+    {
+      "child": "KSL",
+      "parent": "CNN",
+      "kind": "REPUBLISHES",
+      "proof": "The page carries The-CNN-Wire credit and the matching lead from Toyin Owoseje’s CNN report."
+    },
+    {
+      "child": "KTVZ",
+      "parent": "CNN",
+      "kind": "REPUBLISHES",
+      "proof": "The page carries The-CNN-Wire credit and the matching lead from Toyin Owoseje’s CNN report."
+    },
+    {
+      "child": "KVIA",
+      "parent": "CNN",
+      "kind": "REPUBLISHES",
+      "proof": "The page carries The-CNN-Wire credit and the matching lead from Toyin Owoseje’s CNN report."
+    },
+    {
+      "child": "KYMA",
+      "parent": "CNN",
+      "kind": "REPUBLISHES",
+      "proof": "The page carries The-CNN-Wire credit and the matching lead from Toyin Owoseje’s CNN report."
+    },
+    {
+      "child": "WRAL",
+      "parent": "CNN",
+      "kind": "REPUBLISHES",
+      "proof": "The page carries The-CNN-Wire credit and the matching lead from Toyin Owoseje’s CNN report."
+    }
+  ]
+}

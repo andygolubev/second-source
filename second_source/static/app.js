@@ -46,6 +46,7 @@ function group(select, name, choices, key) {
 async function loadCases() {
   const result = await fetchJSON("/api/cases");
   state.live = result.live;
+  state.newsCases = new Set(result.cases.filter((c) => c.reader === "news").map((c) => c.id));
   if (!result.cases.some((item) => item.id === state.case)) state.case = "metr";
   $("case").replaceChildren(
     ...result.cases.map((c) => option(c.id, c.kind + " · " + c.title)),
@@ -519,7 +520,11 @@ async function dependencies() {
     ),
   );
 }
-function chooseCase(id) {
+async function chooseCase(id) {
+  if (state.newsCases.has(id)) {
+    location.assign("/?case=" + encodeURIComponent(id));
+    return;
+  }
   state.case = id;
   history.replaceState(null, "", "?case=" + encodeURIComponent(id));
   state.claim = "";
@@ -747,4 +752,11 @@ $("review-form").onsubmit = async (e) => {
     $("review-status").textContent = err.message;
   }
 };
-loadCases().then(refresh).catch(report);
+loadCases().then(refresh).then(() => {
+  const url = new URL(location.href);
+  if (url.searchParams.get("new") === "1") {
+    openResearch(false);
+    url.searchParams.delete("new");
+    history.replaceState(null, "", url);
+  }
+}).catch(report);

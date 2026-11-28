@@ -16,9 +16,9 @@ SEEDS = ("metr", "synthetic", "social")
 
 
 @contextmanager
-def connection(path):
+def connection(path, *, read_only=False):
     with LOCK:
-        db = relate.connect(str(path))
+        db = relate.connect(str(path), read_only=read_only)
         try:
             yield db
         finally:
@@ -146,13 +146,13 @@ def ingest(db, case):
                 raise ValueError("Quote-post reference or annotated passage text did not match")
 
 
-def build(path, case):
+def build(path, case, importer=ingest):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=path.parent) as d:
         tmp = Path(d) / "case.rl"
         with connection(tmp) as db:
-            ingest(db, case)
+            importer(db, case)
         os.replace(tmp, path)
 
 

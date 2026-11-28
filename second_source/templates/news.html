@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{{ source_map.investigation.title }} · Second Source</title>
+    <link rel="stylesheet" href="/static/news.css" />
+    <script src="/static/news.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-nav" href="#title">Skip to investigation</a>
+    <header>
+      <div class="wrap">
+        <a class="brand" href="/"
+          ><svg viewBox="0 0 42 34" aria-hidden="true">
+            <g fill="none" stroke="#d5efa2" stroke-width="3">
+              <path
+                d="M6 17 H15 Q20 17 24 11 L27 7 H36 M15 17 Q20 17 24 23 L27 27 H36"
+              />
+              <circle cx="6" cy="17" r="4" fill="#29212e" />
+              <circle cx="36" cy="7" r="3.5" fill="#d5efa2" />
+              <circle cx="36" cy="27" r="3.5" fill="#d5efa2" />
+            </g></svg
+          >Second Source</a
+        ><span class="meta">Prepared examples</span>
+      </div>
+    </header>
+    <main class="wrap">
+      <nav aria-label="Investigations">
+        <a
+          class="tab"
+          href="/?case=elmo"
+          id="elmo"
+          aria-current="{{ 'page' if case == 'elmo' else 'false' }}"
+          >Elmo’s check-in</a
+        >
+        <a
+          class="tab"
+          href="/?case=star"
+          id="star"
+          aria-current="{{ 'page' if case == 'star' else 'false' }}"
+          >The chorizo star</a
+        >
+        <a class="nav-link start" id="new" href="/?case=metr&amp;new=1"
+          >+ New investigation</a
+        >
+        <a class="nav-link" href="/?case=metr">Evidence investigations</a>
+      </nav>
+      <h1 id="title" tabindex="-1">
+        {{ source_map.investigation.headline }}
+        <em>{{ source_map.investigation.accent }}</em>
+      </h1>
+      <p class="dek">{{ source_map.investigation.summary }}</p>
+      <div class="work">
+        <section class="main" aria-label="Reporting map">
+          <div class="topline">
+            <h2>Follow the source</h2>
+            <span class="stats" id="stats"></span>
+          </div>
+          <div class="chart" id="chart">
+            <svg id="lines" aria-hidden="true"></svg>
+            <div class="stage">
+              <span class="stage-title">Twitter / X posts</span>
+              <div id="tweets" class="stack"></div>
+            </div>
+            <div class="stage">
+              <span class="stage-title">Newsroom stories</span>
+              <div id="reports" class="stack"></div>
+            </div>
+            <div class="stage">
+              <span class="stage-title">Republished on</span>
+              <div class="stack">
+                <div id="editions"></div>
+                <span class="empty" id="waiting" hidden></span>
+              </div>
+            </div>
+            <div id="tip" class="tip" hidden></div>
+          </div>
+          <div class="bar tools">
+            <button class="play" id="play">▶ Replay</button>
+            <div
+              class="days"
+              id="days"
+              aria-label="Show sources published through a date"
+            ></div>
+            <span class="status" id="status" role="status"></span>
+          </div>
+        </section>
+        <aside id="inspector">
+          <div class="brow">Source details</div>
+          <span class="pill" id="pill"></span
+          ><strong class="name" id="name"></strong
+          ><span class="date" id="date"></span>
+          <blockquote id="quote"></blockquote>
+          <p class="explain" id="note"></p>
+          <a
+            id="source"
+            class="source-url"
+            target="_blank"
+            rel="noopener noreferrer"
+          ></a>
+          <div class="direct">
+            <p class="proof">Attribution evidence</p>
+            <p class="prooftext" id="basis"></p>
+            <div id="parents"></div>
+          </div>
+        </aside>
+      </div>
+      <footer>
+        <details>
+          <summary>How the links were checked</summary>
+          <p>
+            Each X post was retrieved from X’s official embed service. A line
+            from a post to a report means the reporter linked to it or
+            explicitly quoted and attributed it. Each edition on the right
+            carries the credited story. The NPR pages name the reporter and
+            identify the same NPR article as canonical. The CNN pages carry
+            The-CNN-Wire credit and share the lead. Edition pages can contain
+            inherited tweet embeds. The map groups them by the story they carry.
+          </p>
+          <p>
+            Dates use the publication day shown by each source. Items on the
+            same date appear together. Counts cover this sample. Articles may
+            contain additional reporting.
+          </p>
+        </details>
+        <a class="source-export" href="/api/{{ case }}/export" id="export"
+          >Download .rl</a
+        >
+      </footer>
+    </main>
+    <!-- prettier-ignore -->
+    <script type="application/json" id="data">{{ source_map | tojson }}</script>
+  </body>
+</html>

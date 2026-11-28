@@ -8,6 +8,7 @@ import shutil
 from pathlib import Path
 
 from flask import Flask, abort, jsonify, render_template, request, send_file
+from .news import NEWS_CASES, news_view
 from .graph import ROOT, LOCK, SEEDS, connection, view, catalog, dependents, rows, query
 
 
@@ -16,7 +17,7 @@ def create_app(directory=None, live=False):
     app.config["MAX_CONTENT_LENGTH"] = 8192
     data = Path(directory or os.environ.get("SECOND_SOURCE_DATA", ROOT / "data"))
     data.mkdir(parents=True, exist_ok=True)
-    for name in SEEDS:
+    for name in (*SEEDS, *NEWS_CASES):
         target = data / (name + ".rl")
         if not target.exists():
             with tempfile.TemporaryDirectory(dir=data) as tmp:
@@ -26,30 +27,42 @@ def create_app(directory=None, live=False):
 
     live_pattern = re.compile(r"live-[0-9a-f]{32}")
 
-    def store(case):
-        if not isinstance(case, str) or (case not in SEEDS and not live_pattern.fullmatch(case)):
+    def store(case, *, include_news=False):
+        prepared = (*SEEDS, *NEWS_CASES) if include_news else SEEDS
+        if not isinstance(case, str) or (case not in prepared and not live_pattern.fullmatch(case)):
             abort(404)
         p = data / (case + ".rl")
         if not p.is_file():
             abort(404)
         return p
 
+    def map_data(case):
+        if case not in NEWS_CASES:
+            abort(404)
+        with connection(store(case, include_news=True), read_only=True) as db:
+            return news_view(db)
+
     @app.get("/")
     def index():
+        case = request.args.get("case", "elmo")
+        if case in NEWS_CASES:
+            return render_template("news.html", case=case, source_map=map_data(case))
         return render_template("index.html")
 
     @app.get("/api/cases")
     def cases():
         entries = []
         for p in sorted(data.glob("*.rl")):
-            if p.stem not in SEEDS and not live_pattern.fullmatch(p.stem):
+            if p.stem not in (*SEEDS, *NEWS_CASES) and not live_pattern.fullmatch(p.stem):
                 continue
-            with connection(store(p.stem)) as db:
+            with connection(store(p.stem, include_news=True), read_only=True) as db:
                 entries.append(dict(catalog(db, "Investigation")[0], id=p.stem))
         return jsonify(cases=entries, live=live)
 
     @app.get("/api/<case>/view")
     def investigate(case):
+        if case in NEWS_CASES:
+            return jsonify(map_data(case))
         with connection(store(case)) as db:
             claims = catalog(db, "Claim")
             claim = request.args.get("claim") or (
@@ -88,7 +101,7 @@ def create_app(directory=None, live=False):
     def export(case):
         # Every connection closes on its opening thread under this same lock.
         with LOCK:
-            content = store(case).read_bytes()
+            content = store(case, include_news=True).read_bytes()
         return send_file(
             io.BytesIO(content),
             as_attachment=True,

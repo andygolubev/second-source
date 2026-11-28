@@ -26,6 +26,8 @@ benchmark:
 	uv run --frozen python -m scripts.benchmark
 
 seed:
+	uv run --frozen python -m second_source.cli seed elmo fixtures/elmo.rl
+	uv run --frozen python -m second_source.cli seed star fixtures/star.rl
 	uv run --frozen python -m second_source.cli seed metr fixtures/metr.rl
 	uv run --frozen python -m second_source.cli seed synthetic fixtures/synthetic.rl
 	uv run --frozen python -m second_source.cli seed social fixtures/social.rl

@@ -2,7 +2,7 @@
 
 | Time | Action and narration |
 | --- | --- |
-| 0–12s | Open the prepared case. “Did AI slow developers down? This claim concerns 16 experienced contributors working on familiar repositories. Five documents report the timing result.” |
+| 0–12s | Choose **Evidence investigations** to open the METR case. “Did AI slow developers down? This claim concerns 16 experienced contributors working on familiar repositories. Five documents report the timing result.” |
 | 12–27s | Click **MarketScreener** in the graph. Read its passage and attribution. “This edition carries a Reuters dispatch. The two outlets lead to the same measurement and cohort.” |
 | 27–40s | In **Set aside**, select the Reuters **publisher**. “Four reporting documents remain. The reprint loses its route. The paper, METR overview and Ars Technica still reach the experiment.” |
 | 40–52s | **Restore baseline**, then select **Study → METR early-2025 trial**. “Coverage stays at five. No verified origin found in this investigation.” |

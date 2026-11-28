@@ -1,0 +1,507 @@
+{
+  "id": "elmo",
+  "kind": "Prepared",
+  "reader": "news",
+  "title": "Elmo’s check-in",
+  "headline": "How one Elmo tweet became",
+  "accent": "a national story",
+  "summary": "Elmo asked how everyone was doing. Follow the view count from the station pages back to Bill Chappell’s report.",
+  "selected": "Iowa Public Radio",
+  "lead": "NPR",
+  "nodes": [
+    {
+      "day": "2024-01-29",
+      "excerpt": "How is everybody doing?",
+      "id": "Elmo1",
+      "kind": "tweet",
+      "label": "The question",
+      "note": "Elmo asks followers on X how they feel. NPR also describes an earlier post on Threads. This map follows the X version.",
+      "proof": "Post text, author, permalink and date checked against the X embed.",
+      "pub": "@elmo",
+      "title": "The question",
+      "url": "https://x.com/elmo/status/1751995117366296904"
+    },
+    {
+      "day": "2024-01-30",
+      "excerpt": "Elmo is glad he asked!",
+      "id": "Elmo2",
+      "kind": "tweet",
+      "label": "The follow-up",
+      "note": "Elmo follows up the next day and encourages readers to check on a friend.",
+      "proof": "Post text, author, permalink and date checked against the X embed.",
+      "pub": "@elmo",
+      "title": "The follow-up",
+      "url": "https://x.com/elmo/status/1752378693446508842"
+    },
+    {
+      "day": "2024-01-31",
+      "excerpt": "the iconic character wrote in a post shared Monday on X",
+      "id": "ABC News",
+      "kind": "report",
+      "label": "Good Morning America",
+      "note": "ABC covers the responses and includes both of Elmo’s posts.",
+      "proof": "Publisher’s article text and attribution.",
+      "pub": "ABC News",
+      "title": "Why the internet is talking about Elmo’s tweet",
+      "url": "https://abcnews.com/GMA/Wellness/elmo-mental-health-post-viral/story?id=106823656"
+    },
+    {
+      "day": "2024-01-31",
+      "excerpt": "180 million views by midday Wednesday ET",
+      "id": "Boise State Public Radio",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This station carries NPR’s story and repeats the same time-stamped view count.",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source.",
+      "pub": "Boise State Public Radio",
+      "title": "Elmo takes a turn as a therapist after asking, 'How is everybody doing?'",
+      "url": "https://www.boisestatepublicradio.org/2024-01-31/elmo-takes-a-turn-as-a-therapist-after-asking-how-is-everybody-doing"
+    },
+    {
+      "day": "2024-01-31",
+      "excerpt": "a simple tweet that revealed widespread existential dread",
+      "id": "CBS News",
+      "kind": "report",
+      "label": "Caitlin O’Kane",
+      "note": "CBS uses the replies to frame a broader story about how people felt. The respondents selected themselves.",
+      "proof": "Publisher’s article text and attribution.",
+      "pub": "CBS News",
+      "title": "Elmo wrote a simple tweet that revealed widespread existential dread. Now, the president has weighed in.",
+      "url": "https://www.cbsnews.com/news/elmo-tweet-replies-how-is-everybody-doing-existential-dread-president-joe-biden-response/"
+    },
+    {
+      "day": "2024-01-31",
+      "excerpt": "180 million views by midday Wednesday ET",
+      "id": "Connecticut Public",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This station carries NPR’s story and repeats the same time-stamped view count.",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source.",
+      "pub": "Connecticut Public",
+      "title": "Elmo takes a turn as a therapist after asking, 'How is everybody doing?'",
+      "url": "https://www.ctpublic.org/2024-01-31/elmo-takes-a-turn-as-a-therapist-after-asking-how-is-everybody-doing"
+    },
+    {
+      "day": "2024-01-31",
+      "excerpt": "180 million views by midday Wednesday ET",
+      "id": "Georgia Public Broadcasting",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This station carries NPR’s story and repeats the same time-stamped view count.",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source.",
+      "pub": "Georgia Public Broadcasting",
+      "title": "Elmo takes a turn as a therapist after asking, 'How is everybody doing?'",
+      "url": "https://www.gpb.org/news/2024/01/31/elmo-takes-turn-therapist-after-asking-how-everybody-doing"
+    },
+    {
+      "day": "2024-01-31",
+      "excerpt": "180 million views by midday Wednesday ET",
+      "id": "HPPR",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This station carries NPR’s story and repeats the same time-stamped view count.",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source.",
+      "pub": "HPPR",
+      "title": "Elmo takes a turn as a therapist after asking, 'How is everybody doing?'",
+      "url": "https://www.hppr.org/2024-01-31/elmo-takes-a-turn-as-a-therapist-after-asking-how-is-everybody-doing"
+    },
+    {
+      "day": "2024-01-31",
+      "excerpt": "180 million views by midday Wednesday ET",
+      "id": "Iowa Public Radio",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This station carries NPR’s story and repeats the same time-stamped view count.",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source.",
+      "pub": "Iowa Public Radio",
+      "title": "Elmo takes a turn as a therapist after asking, 'How is everybody doing?'",
+      "url": "https://www.iowapublicradio.org/news-from-npr/2024-01-31/elmo-takes-a-turn-as-a-therapist-after-asking-how-is-everybody-doing"
+    },
+    {
+      "day": "2024-01-31",
+      "excerpt": "180 million views by midday Wednesday ET",
+      "id": "KIOS",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This station carries NPR’s story and repeats the same time-stamped view count.",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source.",
+      "pub": "KIOS",
+      "title": "Elmo takes a turn as a therapist after asking, 'How is everybody doing?'",
+      "url": "https://www.kios.org/2024-01-31/elmo-takes-a-turn-as-a-therapist-after-asking-how-is-everybody-doing"
+    },
+    {
+      "day": "2024-01-31",
+      "excerpt": "180 million views by midday Wednesday ET",
+      "id": "KSMU",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This station carries NPR’s story and repeats the same time-stamped view count.",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source.",
+      "pub": "KSMU",
+      "title": "Elmo takes a turn as a therapist after asking, 'How is everybody doing?'",
+      "url": "https://www.ksmu.org/2024-01-31/elmo-takes-a-turn-as-a-therapist-after-asking-how-is-everybody-doing"
+    },
+    {
+      "day": "2024-01-31",
+      "excerpt": "180 million views by midday Wednesday ET",
+      "id": "KUNC",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This station carries NPR’s story and repeats the same time-stamped view count.",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source.",
+      "pub": "KUNC",
+      "title": "Elmo takes a turn as a therapist after asking, 'How is everybody doing?'",
+      "url": "https://www.kunc.org/npr-news/2024-01-31/elmo-takes-a-turn-as-a-therapist-after-asking-how-is-everybody-doing"
+    },
+    {
+      "day": "2024-01-31",
+      "excerpt": "180 million views by midday Wednesday ET",
+      "id": "KVPR",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This station carries NPR’s story and repeats the same time-stamped view count.",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source.",
+      "pub": "KVPR",
+      "title": "Elmo takes a turn as a therapist after asking, 'How is everybody doing?'",
+      "url": "https://www.kvpr.org/npr-news/2024-01-31/elmo-takes-a-turn-as-a-therapist-after-asking-how-is-everybody-doing"
+    },
+    {
+      "day": "2024-01-31",
+      "excerpt": "180 million views by midday Wednesday ET",
+      "id": "NPR",
+      "kind": "report",
+      "label": "Bill Chappell",
+      "note": "Bill Chappell reports a view count as of a particular time. Station pages repeat that number from his story.",
+      "proof": "Publisher’s article text and attribution.",
+      "pub": "NPR",
+      "title": "Elmo takes a turn as a therapist after asking, 'How is everybody doing?'",
+      "url": "https://www.npr.org/2024/01/31/1228145269/elmo-therapist-asking-how-is-everybody-doing"
+    },
+    {
+      "day": "2024-01-31",
+      "excerpt": "180 million views by midday Wednesday ET",
+      "id": "WBAA",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This station carries NPR’s story and repeats the same time-stamped view count.",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source.",
+      "pub": "WBAA",
+      "title": "Elmo takes a turn as a therapist after asking, 'How is everybody doing?'",
+      "url": "https://www.wbaa.org/2024-01-31/elmo-takes-a-turn-as-a-therapist-after-asking-how-is-everybody-doing"
+    },
+    {
+      "day": "2024-01-31",
+      "excerpt": "180 million views by midday Wednesday ET",
+      "id": "WBFO",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This station carries NPR’s story and repeats the same time-stamped view count.",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source.",
+      "pub": "Buffalo Toronto Public Media",
+      "title": "Elmo takes a turn as a therapist after asking, 'How is everybody doing?'",
+      "url": "https://www.btpm.org/2024-01-31/elmo-takes-a-turn-as-a-therapist-after-asking-how-is-everybody-doing"
+    },
+    {
+      "day": "2024-01-31",
+      "excerpt": "180 million views by midday Wednesday ET",
+      "id": "WGLT",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This station carries NPR’s story and repeats the same time-stamped view count.",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source.",
+      "pub": "WGLT",
+      "title": "Elmo takes a turn as a therapist after asking, 'How is everybody doing?'",
+      "url": "https://www.wglt.org/2024-01-31/elmo-takes-a-turn-as-a-therapist-after-asking-how-is-everybody-doing"
+    },
+    {
+      "day": "2024-01-31",
+      "excerpt": "180 million views by midday Wednesday ET",
+      "id": "WLRN",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This station carries NPR’s story and repeats the same time-stamped view count.",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source.",
+      "pub": "WLRN",
+      "title": "Elmo takes a turn as a therapist after asking, 'How is everybody doing?'",
+      "url": "https://www.wlrn.org/npr-breaking-news/2024-01-31/elmo-takes-a-turn-as-a-therapist-after-asking-how-is-everybody-doing"
+    },
+    {
+      "day": "2024-01-31",
+      "excerpt": "180 million views by midday Wednesday ET",
+      "id": "WNCW",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This station carries NPR’s story and repeats the same time-stamped view count.",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source.",
+      "pub": "WNCW",
+      "title": "Elmo takes a turn as a therapist after asking, 'How is everybody doing?'",
+      "url": "https://www.wncw.org/2024-01-31/elmo-takes-a-turn-as-a-therapist-after-asking-how-is-everybody-doing"
+    },
+    {
+      "day": "2024-01-31",
+      "excerpt": "180 million views by midday Wednesday ET",
+      "id": "WOSU",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This station carries NPR’s story and repeats the same time-stamped view count.",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source.",
+      "pub": "WOSU",
+      "title": "Elmo takes a turn as a therapist after asking, 'How is everybody doing?'",
+      "url": "https://www.wosu.org/npr-news/2024-01-31/elmo-takes-a-turn-as-a-therapist-after-asking-how-is-everybody-doing"
+    },
+    {
+      "day": "2024-01-31",
+      "excerpt": "180 million views by midday Wednesday ET",
+      "id": "WRVO",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This station carries NPR’s story and repeats the same time-stamped view count.",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source.",
+      "pub": "WRVO",
+      "title": "Elmo takes a turn as a therapist after asking, 'How is everybody doing?'",
+      "url": "https://www.wrvo.org/2024-01-31/elmo-takes-a-turn-as-a-therapist-after-asking-how-is-everybody-doing"
+    },
+    {
+      "day": "2024-01-31",
+      "excerpt": "180 million views by midday Wednesday ET",
+      "id": "WSIU",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This station carries NPR’s story and repeats the same time-stamped view count.",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source.",
+      "pub": "WSIU",
+      "title": "Elmo takes a turn as a therapist after asking, 'How is everybody doing?'",
+      "url": "https://www.wsiu.org/2024-01-31/elmo-takes-a-turn-as-a-therapist-after-asking-how-is-everybody-doing"
+    },
+    {
+      "day": "2024-01-31",
+      "excerpt": "180 million views by midday Wednesday ET",
+      "id": "WUFT",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This station carries NPR’s story and repeats the same time-stamped view count.",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source.",
+      "pub": "WUFT",
+      "title": "Elmo takes a turn as a therapist after asking, 'How is everybody doing?'",
+      "url": "https://www.wuft.org/2024-01-31/elmo-takes-a-turn-as-a-therapist-after-asking-how-is-everybody-doing"
+    },
+    {
+      "day": "2024-01-31",
+      "excerpt": "180 million views by midday Wednesday ET",
+      "id": "WUNC",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This station carries NPR’s story and repeats the same time-stamped view count.",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source.",
+      "pub": "WUNC",
+      "title": "Elmo takes a turn as a therapist after asking, 'How is everybody doing?'",
+      "url": "https://www.wunc.org/2024-01-31/elmo-takes-a-turn-as-a-therapist-after-asking-how-is-everybody-doing"
+    },
+    {
+      "day": "2024-01-31",
+      "excerpt": "180 million views by midday Wednesday ET",
+      "id": "WUSF",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This station carries NPR’s story and repeats the same time-stamped view count.",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source.",
+      "pub": "WUSF",
+      "title": "Elmo takes a turn as a therapist after asking, 'How is everybody doing?'",
+      "url": "https://www.wusf.org/2024-01-31/elmo-takes-a-turn-as-a-therapist-after-asking-how-is-everybody-doing"
+    },
+    {
+      "day": "2024-01-31",
+      "excerpt": "180 million views by midday Wednesday ET",
+      "id": "WWNO",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This station carries NPR’s story and repeats the same time-stamped view count.",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source.",
+      "pub": "WWNO",
+      "title": "Elmo takes a turn as a therapist after asking, 'How is everybody doing?'",
+      "url": "https://www.wwno.org/npr-news/2024-01-31/elmo-takes-a-turn-as-a-therapist-after-asking-how-is-everybody-doing"
+    },
+    {
+      "day": "2024-01-31",
+      "excerpt": "180 million views by midday Wednesday ET",
+      "id": "WYSO",
+      "kind": "copy",
+      "label": "Syndication credit",
+      "note": "This station carries NPR’s story and repeats the same time-stamped view count.",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source.",
+      "pub": "WYSO",
+      "title": "Elmo takes a turn as a therapist after asking, 'How is everybody doing?'",
+      "url": "https://www.wyso.org/npr-news/2024-01-31/elmo-takes-a-turn-as-a-therapist-after-asking-how-is-everybody-doing"
+    }
+  ],
+  "edges": [
+    {
+      "child": "NPR",
+      "parent": "Elmo2",
+      "kind": "CITES_POST",
+      "proof": "Post permalink in the article."
+    },
+    {
+      "child": "NPR",
+      "parent": "Elmo1",
+      "kind": "CITES_POST",
+      "proof": "Post permalink in the article."
+    },
+    {
+      "child": "ABC News",
+      "parent": "Elmo2",
+      "kind": "CITES_POST",
+      "proof": "Post permalink in the article."
+    },
+    {
+      "child": "ABC News",
+      "parent": "Elmo1",
+      "kind": "CITES_POST",
+      "proof": "Post permalink in the article."
+    },
+    {
+      "child": "CBS News",
+      "parent": "Elmo2",
+      "kind": "CITES_POST",
+      "proof": "Post permalink in the article."
+    },
+    {
+      "child": "CBS News",
+      "parent": "Elmo1",
+      "kind": "CITES_POST",
+      "proof": "the X page for Elmo posted"
+    },
+    {
+      "child": "Boise State Public Radio",
+      "parent": "NPR",
+      "kind": "REPUBLISHES",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source."
+    },
+    {
+      "child": "Connecticut Public",
+      "parent": "NPR",
+      "kind": "REPUBLISHES",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source."
+    },
+    {
+      "child": "Georgia Public Broadcasting",
+      "parent": "NPR",
+      "kind": "REPUBLISHES",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source."
+    },
+    {
+      "child": "HPPR",
+      "parent": "NPR",
+      "kind": "REPUBLISHES",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source."
+    },
+    {
+      "child": "Iowa Public Radio",
+      "parent": "NPR",
+      "kind": "REPUBLISHES",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source."
+    },
+    {
+      "child": "KIOS",
+      "parent": "NPR",
+      "kind": "REPUBLISHES",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source."
+    },
+    {
+      "child": "KSMU",
+      "parent": "NPR",
+      "kind": "REPUBLISHES",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source."
+    },
+    {
+      "child": "KUNC",
+      "parent": "NPR",
+      "kind": "REPUBLISHES",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source."
+    },
+    {
+      "child": "KVPR",
+      "parent": "NPR",
+      "kind": "REPUBLISHES",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source."
+    },
+    {
+      "child": "WBAA",
+      "parent": "NPR",
+      "kind": "REPUBLISHES",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source."
+    },
+    {
+      "child": "WBFO",
+      "parent": "NPR",
+      "kind": "REPUBLISHES",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source."
+    },
+    {
+      "child": "WGLT",
+      "parent": "NPR",
+      "kind": "REPUBLISHES",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source."
+    },
+    {
+      "child": "WLRN",
+      "parent": "NPR",
+      "kind": "REPUBLISHES",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source."
+    },
+    {
+      "child": "WNCW",
+      "parent": "NPR",
+      "kind": "REPUBLISHES",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source."
+    },
+    {
+      "child": "WOSU",
+      "parent": "NPR",
+      "kind": "REPUBLISHES",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source."
+    },
+    {
+      "child": "WRVO",
+      "parent": "NPR",
+      "kind": "REPUBLISHES",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source."
+    },
+    {
+      "child": "WSIU",
+      "parent": "NPR",
+      "kind": "REPUBLISHES",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source."
+    },
+    {
+      "child": "WUFT",
+      "parent": "NPR",
+      "kind": "REPUBLISHES",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source."
+    },
+    {
+      "child": "WUNC",
+      "parent": "NPR",
+      "kind": "REPUBLISHES",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source."
+    },
+    {
+      "child": "WUSF",
+      "parent": "NPR",
+      "kind": "REPUBLISHES",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source."
+    },
+    {
+      "child": "WWNO",
+      "parent": "NPR",
+      "kind": "REPUBLISHES",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source."
+    },
+    {
+      "child": "WYSO",
+      "parent": "NPR",
+      "kind": "REPUBLISHES",
+      "proof": "The page names Bill Chappell and declares this exact NPR article as its canonical source."
+    }
+  ]
+}

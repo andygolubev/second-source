@@ -1,0 +1,26 @@
+{
+  "id": "social",
+  "kind": "Prepared",
+  "title": "How a coding claim changed on Bluesky",
+  "claims": [
+    {"id": "job", "kind": "Job performance", "title": "“AI makes you worse at your job.”", "scope": "Wording from a quote-post. The study measured time on coding tasks. This version speaks about job performance in general."},
+    {"id": "study", "kind": "Coding trial", "title": "Developers took longer on tasks when AI was allowed in this trial.", "scope": "16 experienced open-source developers working on 246 tasks in familiar repositories in early 2025."}
+  ],
+  "studies": [{"id": "trial", "title": "METR early-2025 trial"}],
+  "origins": [{"id": "cohort", "title": "METR developer cohort"}],
+  "measurements": [{"id": "timing", "title": "19% longer completion time", "study": "trial", "origins": ["cohort"]}],
+  "documents": [
+    {"id": "announcement", "publisher": "@metr.org", "title": "METR announces its randomized coding trial", "url": "https://bsky.app/profile/metr.org/post/3ltn3t3amms2x", "date": "2025-07-10", "published_at": "2025-07-10T19:46:11.941Z", "uri": "at://did:plc:dll3hepzq76nymel5c3yt6nk/app.bsky.feed.post/3ltn3t3amms2x", "cid": "bafyreif63ykwtnggvqdmk57fbq4khfpkvykiwngmsnofvs7bv2rikr4aym"},
+    {"id": "general", "publisher": "@rogueren.net", "title": "Quote-post about job performance", "url": "https://bsky.app/profile/rogueren.net/post/3ltqhc5ct522v", "date": "2025-07-12", "published_at": "2025-07-12T03:49:27.804Z", "quoted_uri": "at://did:plc:dll3hepzq76nymel5c3yt6nk/app.bsky.feed.post/3ltn3t3amms2x", "quoted_cid": "bafyreif63ykwtnggvqdmk57fbq4khfpkvykiwngmsnofvs7bv2rikr4aym"},
+    {"id": "qualified", "publisher": "@elsieyork.bsky.social", "title": "Quote-post referring to the test", "url": "https://bsky.app/profile/elsieyork.bsky.social/post/3ltqzr5wlnc2l", "date": "2025-07-12", "published_at": "2025-07-12T09:19:59.119Z", "quoted_uri": "at://did:plc:dll3hepzq76nymel5c3yt6nk/app.bsky.feed.post/3ltn3t3amms2x", "quoted_cid": "bafyreif63ykwtnggvqdmk57fbq4khfpkvykiwngmsnofvs7bv2rikr4aym"}
+  ],
+  "passages": [
+    {"id":"original","document":"announcement","claim":"study","text":"they were actually 19% slower when they had access to AI than when they didn't.","context_excerpt":"experienced open-source developers","why":"METR reports its own randomized comparison of completion times among experienced open-source developers.","reports":["timing"]},
+    {"id":"broader","document":"general","claim":"job","text":"AI makes you worse at your job.","why":"This post quotes the study announcement and adds a general statement about job performance."},
+    {"id":"scoped","document":"qualified","claim":"study","text":"in this test, it was actually slower","why":"The writer explicitly limits the comparison to the quoted test.","via":["original"]}
+  ],
+  "quote_posts": [
+    {"later":"broader","earlier":"original","change":"Broader claim","before_phrase":"19% slower","after_phrase":"worse at your job","note":"“Slower” describes time spent on a task. “Worse at your job” extends that to overall performance and drops the restriction to experienced developers in this trial."},
+    {"later":"scoped","earlier":"original","change":"Scope retained","before_phrase":"19% slower","after_phrase":"in this test","note":"“In this test” preserves the boundary of the claim. The post keeps the direction of the result and leaves out its size."}
+  ]
+}

@@ -1,12 +1,18 @@
 # Second Source
 
-Five documents report that experienced developers took 19% longer when allowed to use AI. Follow their passages back to the experiment, then set a source aside to see which support survives.
+Follow a Twitter/X post into the news. See which newsrooms cited it, which websites carried their stories and how the wording changed. The evidence reader also traces reported measurements to the studies behind them.
 
 ## Run the investigation
 
 With Docker Engine/Desktop and Compose v2, run `make docker-demo`. With Python 3.11+ and uv, run `make demo` in the checkout. Both serve **http://127.0.0.1:8765**. The prepared case works offline after setup.
 
-**First click MarketScreener in Evidence paths.** Its passage inspector shows the Reuters attribution. Under **Set aside**, choose **Publisher → Reuters**, restore the baseline, then choose **Study → METR early-2025 trial**.
+**First click Iowa Public Radio, then Inspect NPR.** The 22 station websites in the Elmo sample all carry Bill Chappell’s article. Click **The question** to read the original post. In **The chorizo star**, choose **Replay** to see the physicist’s posts, the coverage and 10 copies of CNN’s story appear by publication day. Select any source to inspect its wording, evidence and public link. The address bar preserves the pinned source and date.
+
+The two maps open directly at [Elmo’s check-in](http://127.0.0.1:8765/?case=elmo) and [The chorizo star](http://127.0.0.1:8765/?case=star). **New investigation** opens the existing research form. Select **Evidence investigations** to open the [METR evidence reader](http://127.0.0.1:8765/?case=metr).
+
+## The METR evidence reader
+
+**Click MarketScreener in Evidence paths.** Its passage inspector shows the Reuters attribution. Under **Set aside**, choose **Publisher → Reuters**, restore the baseline, then choose **Study → METR early-2025 trial**.
 
 | Timing claim in this investigation | Reporting documents | Distinct measurements | Verified origins |
 | --- | ---: | ---: | ---: |
@@ -23,10 +29,13 @@ Switch **Finding** to **Retrospective estimate** for the participants’ 20% est
 Each investigation is a single Relate 1.2.0 file. Click **Download .rl** for a closed, consistent snapshot. This command runs the same named Cypher as the reader against the packaged case. Substitute your download path to check the exported file.
 
 ```sh
+uv run --frozen python -m second_source.cli news fixtures/elmo.rl
 uv run --frozen python -m second_source.cli inspect fixtures/metr.rl timing
 ```
 
 `make seed` rebuilds the packaged stores from annotated JSON. Native startup copies missing cases into `data/`. Docker uses the named `investigations` volume. Live cases appear in the investigation selector after restart. Use `make stop` for native mode or `make docker-stop` for Compose. Both preserve investigations.
+
+The Twitter/X maps use `CITES_POST` for a report’s explicit reference and `REPUBLISHES` for an edition’s documented credit. Relate counts documents per day, groups editions by credited report and traces upstream sources. The JSON endpoint is `/api/<case>/view`; the same graph powers the landing page. The counts describe the selected sample. [Source records](fixtures/elmo.json) · [Star-photo records](fixtures/star.json) · [Edition query](queries/news_editions.cypher)
 
 Relate traverses passage attribution, groups measurements and collections using distinct IDs, filters entire paths for exclusions, traces dependencies in reverse and retrieves indexed passages. The browser arranges the returned paths. A display limit of ten paths is independent of the aggregate queries. Attribution traversal covers six hops, with a frontier warning where a seventh exists. [Named queries](queries/) · [Schema and semantics](openspec/changes/build-second-source/design.md)
 
