@@ -34,12 +34,13 @@ class ResearchTests(unittest.TestCase):
         if url.endswith("/search"):
             return {
                 "results": [
-                    {"url": "https://example.org/a", "title": "Page A"},
+                    {"url": "https://example.org/a", "title": "Page A", "published_date": "Tue, 11 Mar 2025 17:00:00 GMT"},
                     {"url": "https://example.org/a#top", "title": "Duplicate"},
                     {
                         "url": "https://example.org/b",
                         "title": "Page B",
                         "content": "Snippet only",
+                        "published_date": "unknown",
                     },
                 ]
             }
@@ -82,6 +83,10 @@ class ResearchTests(unittest.TestCase):
                 value["after"], dict(origins=0, documents=0, measurements=0)
             )
             self.assertEqual(len(value["candidates"]), 1)
+            leads = {item["doc"]["url"]: item["doc"] for item in value["leads"]}
+            self.assertEqual(leads["https://example.org/a"]["estimated_page_date"], "2025-03-11")
+            self.assertNotIn("estimated_page_date", leads["https://example.org/b"])
+            self.assertNotIn("date", leads["https://example.org/a"])
             source_map = value["source_map"]
             self.assertEqual({hit["document"] for hit in source_map["discoveries"]}, {r["doc"]["id"] for r in value["leads"]})
             matched = value["candidates"][0]["passage"]

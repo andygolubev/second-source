@@ -20,13 +20,15 @@ def seed_pending_search(directory):
                 (c:Claim {id:'claim',title:'Timing search',scope:'Test tasks',kind:'Question'}),
                 (r:Run {id:'run',claim:'claim',question:'Timing search',status:'Completed'}),
                 (hit:Discovery {id:'hit',retrieved:'2026-01-01T11:00:00Z'}),
-                (d:Document {id:'page',publisher:'example.org',title:'A timing result',url:'https://example.org/page'}),
+                (d:Document {id:'page',publisher:'example.org',estimated_page_date:'2024-12-01',title:'A timing result',url:'https://example.org/page'}),
                 (lead:Lead {id:'lead',status:'Pending review'}),
                 (p:Passage {id:'quote',document:'page',text:'The sample took longer.',why:'A reported result'}),
                 (p2:Passage {id:'quote2',claim:'claim',document:'page',publisher:'example.org',text:'The article credits the time log.'}),
                 (origin:Document {id:'log',publisher:'log.example',title:'The time log',url:'https://log.example/entry'}),
                 (q:Passage {id:'record',claim:'claim',document:'log',publisher:'log.example',text:'Our log recorded the time.',why:'Original timed observations.'}),
                 (missing:Document {id:'missing',publisher:'missing.example',title:'Unavailable page',url:'https://missing.example/page'}),
+                (one:Claim {id:'single',title:'One result',scope:'Single',kind:'Single'}),
+                (one)<-[:LEAD_FOR]-(:Lead {status:'Pending review'})-[:DISCOVERED]->(d),
                 (:Claim {id:'empty',title:'Z empty search',scope:'Another question',kind:'Empty'}),
                 (r)-[:FOUND]->(:Discovery {id:'hit2',retrieved:'2026-01-01T11:01:00Z'})-[:IDENTIFIES]->(origin),
                 (r)-[:FOUND]->(:Discovery {id:'hit3',retrieved:'2026-01-01T11:02:00Z'})-[:IDENTIFIES]->(missing),
@@ -43,6 +45,27 @@ def seed_pending_search(directory):
     return case
 
 
+def check_card_positions(board, selector, *, mobile=False):
+    """Cards share one left-to-right axis, including on narrow viewports."""
+    groups = board.locator(".timeline-column").evaluate_all("""(groups, selector) =>
+        groups.map(group => {
+            const segment = group.querySelector(".timeline-stop").getBoundingClientRect();
+            const cards = [...group.querySelectorAll(selector)].map(card => card.getBoundingClientRect());
+            return {key: group.dataset.date, x: segment.x, y: segment.y, right: segment.right,
+                aligned: cards.length && cards.every(c => c.width > 0 && c.left >= segment.left - 1
+                    && c.right <= segment.right + 1 && (c.bottom <= segment.top + 1 || c.top >= segment.bottom - 1))};
+        })""", selector)
+    assert len(groups) > 1
+    keys = [g["key"] for g in groups if g["key"]]
+    assert keys == sorted(keys)
+    assert all(g["aligned"] for g in groups), groups
+    for previous, following in zip(groups, groups[1:]):
+        assert abs(following["y"] - previous["y"]) < 1, groups
+        assert following["x"] >= previous["right"] - 1, groups
+    if mobile and len(groups) >= 3:
+        assert board.evaluate("b => b.parentElement.scrollWidth > b.parentElement.clientWidth")
+
+
 def main():
     with TemporaryDirectory() as tmp, sync_playwright() as pw:
         pending_case = seed_pending_search(tmp)
@@ -55,7 +78,9 @@ def main():
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(f"http://127.0.0.1:{server.server_port}")
-        expect(page.locator(".copy")).to_have_count(22)
+        expect(page.locator(".copy:visible")).to_have_count(22)
+        check_card_positions(page.locator("#news-board"), ".node, .copy")
+        expect(page.locator('#news-board [data-date="2024-01-31"] .copy')).to_have_count(22)
         page.get_by_role("button", name="Inspect NPR").click()
         expect(page.locator("#name")).to_have_text("NPR")
         page.get_by_role("button", name="The question", exact=True).click()
@@ -63,15 +88,15 @@ def main():
         page.reload()
         expect(page.locator("#quote")).to_contain_text("How is everybody doing?")
         page.click("#star")
-        expect(page.locator(".copy")).to_have_count(10)
+        expect(page.locator(".copy:visible")).to_have_count(10)
         page.get_by_role("button", name="Replay").click()
-        expect(page.locator(".copy")).to_have_count(0)
-        expect(page.locator(".copy")).to_have_count(10, timeout=10_000)
-        page.get_by_role("button", name="Aug 3", exact=True).click()
-        expect(page.locator("#reports .node")).to_have_count(0)
-        expect(page.locator("#tweets .node")).to_have_count(3)
-        page.get_by_role("button", name="Aug 6", exact=True).click()
-        page.locator("#tweets .node").first.hover()
+        expect(page.locator(".copy:visible")).to_have_count(0)
+        expect(page.locator(".copy:visible")).to_have_count(10, timeout=10_000)
+        page.get_by_role("button", name="Aug 3", exact=False).click()
+        expect(page.locator("[data-kind=report]:visible")).to_have_count(0)
+        expect(page.locator("[data-kind=tweet]:visible")).to_have_count(3)
+        page.get_by_role("button", name="Aug 6", exact=False).click()
+        page.locator("[data-kind=tweet]:visible").first.hover()
         expect(page.locator("#tip")).to_be_visible()
         page.locator("#title").hover()
         with page.expect_download() as download:
@@ -81,7 +106,9 @@ def main():
         with connection(exported) as db:
             assert news_view(db)["snapshots"]["2022-08-06"]["copies"] == 10
         phone = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        phone.on("pageerror", lambda error: errors.append(str(error)))
         phone.goto(f"http://127.0.0.1:{server.server_port}/?case=star")
+        check_card_positions(phone.locator("#news-board"), ".node, .copy", mobile=True)
         phone.locator(".copy", has_text="KVIA").tap()
         expect(phone.locator("#name")).to_have_text("KVIA")
         assert phone.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -92,7 +119,16 @@ def main():
         page.keyboard.press("Escape")
         expect(page.locator("h1")).to_contain_text("19%")
         expect(page.locator(".metric strong")).to_have_text(["5", "1", "1"])
-        page.locator("#network").get_by_role("button", name="MarketScreener").focus()
+        dates = page.locator("#evidence-timeline .timeline-stop")
+        expect(dates).to_have_count(3)
+        check_card_positions(page.locator("#evidence-board"), ".time-paper")
+        dates.first.click()
+        expect(page.locator("#path-list li")).to_have_count(3)
+        expect(page.locator("#network").get_by_role("button", name="arXiv")).to_have_count(0)
+        expect(page.locator(".metric strong")).to_have_text(["5", "1", "1"])
+        dates.first.press("End")
+        expect(page.locator("#path-list li")).to_have_count(5)
+        page.locator("#evidence-board").get_by_role("button", name="MarketScreener").focus()
         page.keyboard.press("Enter")
         expect(page.locator("#inspection")).to_contain_text("Reuters byline")
         page.select_option(
@@ -125,20 +161,29 @@ def main():
         page.select_option("#dependency", '["Study","s1"]')
         expect(page.locator("#affected")).to_contain_text("Retains support")
         expect(page.locator("#unresolved")).to_contain_text("cycle-a")
+        expect(page.locator("#evidence-timeline")).to_contain_text("Date unknown")
+        expect(page.locator("#evidence-play")).to_be_disabled()
         page.click("#social-example")
-        expect(page.locator("#quote-comparison mark")).to_have_text(["19% slower", "worse at your job"])
+        expect(page.locator("#wording-board mark:visible")).to_have_text(["19% slower", "worse at your job"])
         expect(page.locator(".metric strong")).to_have_text(["1", "0", "0"])
-        page.locator("#quote-branches button", has_text="@elsieyork").click()
-        expect(page.locator("#quote-comparison mark")).to_have_text(["19% slower", "in this test"])
+        check_card_positions(page.locator("#wording-board"), ".time-paper")
+        page.locator("#wording-timeline .timeline-stop").first.click()
+        expect(page.locator("#wording-board .quote-post:visible")).to_have_count(0)
+        expect(page.locator("#wording-board .time-cards:visible")).to_contain_text("19% slower")
+        page.locator("#wording-timeline .timeline-stop").last.click()
+        page.locator("#wording-board .quote-post:visible", has_text="@elsieyork").click()
+        expect(page.locator("#wording-board mark:visible")).to_have_text(["19% slower", "in this test"])
         expect(page.locator(".metric strong")).to_have_text(["2", "1", "1"])
         page.select_option("#case", "star")
         expect(page.locator("#stats")).to_contain_text("10 copies")
         page.goto(f"http://127.0.0.1:{server.server_port}/?case={pending_case}")
         expect(page.locator("#live-map-title")).to_be_visible()
-        expect(page.locator("#live-map-pages button")).to_have_count(3)
+        expect(page.locator("#live-map-board .source-paper")).to_have_count(3)
         expect(page.locator("#live-totals")).to_contain_text("3 matching passages")
         expect(page.locator("#live-origin")).to_have_text("1 verified origin supports this claim.")
-        expect(page.locator("#live-map-lines path")).to_have_count(1)
+        unknown = page.locator('#live-map-board [data-date=""]')
+        expect(unknown.locator(".source-paper")).to_have_count(2)
+        expect(unknown.locator(".timeline-stop")).to_contain_text("Date unknown")
         expect(page.locator("#reader-passage")).to_contain_text("Attribution needs review")
         expect(page.locator("#reader-passage blockquote")).to_have_text("“The sample took longer.”")
         page.get_by_role("button", name="Read passage 2 of 2").focus()
@@ -147,13 +192,22 @@ def main():
         page.get_by_role("button", name="Read the passage from log.example").click()
         expect(page.locator("#reader-passage blockquote")).to_have_text("“Our log recorded the time.”")
         expect(page.locator("#reader-link")).to_have_attribute("href", "https://log.example/entry")
-        page.get_by_role("button", name="missing.example", exact=False).click()
+        page.locator("#live-map-board .time-cards").get_by_role("button", name="missing.example").click()
         expect(page.locator("#reader-passage")).to_contain_text("Provider HTTP 503")
+        expect(page.locator("#live-map-time-title")).to_have_text("Publication timeline")
+        page.locator("#live-map-timeline .timeline-stop").first.click()
+        expect(page.locator("#live-map-board .source-paper:visible")).to_have_count(1)
+        expect(page.locator("#live-map-timeline")).to_contain_text("2 undated")
+        page.select_option("#live-map-basis", "found")
+        expect(page.locator("#live-map-time-title")).to_have_text("Discovery timeline")
+        expect(page.locator("#live-map-timeline")).to_contain_text("Jan 1, 2026 UTC")
+        check_card_positions(page.locator("#live-map-board"), ".source-paper")
         page.locator("#live-map-play").click()
-        expect(page.locator("#live-map-pages button:visible")).to_have_count(1)
-        expect(page.locator("#live-map-pages button:visible")).to_have_count(3, timeout=6000)
+        expect(page.locator("#live-map-board .source-paper:visible")).to_have_count(1)
+        expect(page.locator("#live-map-board .source-paper:visible")).to_have_count(3, timeout=6000)
         page.set_viewport_size({"width": 390, "height": 844})
-        page.get_by_role("button", name="example.org", exact=False).click()
+        check_card_positions(page.locator("#live-map-board"), ".source-paper", mobile=True)
+        page.locator("#live-map-board .time-cards").get_by_role("button", name="example.org").click()
         expect(page.locator("#live-map-detail")).to_be_focused()
         expect(page.locator("#reader-article")).to_have_text("A timing result")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -162,12 +216,25 @@ def main():
         expect(page.locator("#live-origin")).to_have_text("No verified origin found in this investigation.")
         page.click("#restore")
         expect(page.locator("#live-origin")).to_have_text("1 verified origin supports this claim.")
+        page.select_option("#claim", "single")
+        expect(page.locator("#live-map-timeline .timeline-stop")).to_have_count(1)
+        expect(page.locator("#live-map-play")).to_be_disabled()
         page.select_option("#claim", "empty")
         expect(page.locator("#live-map-empty")).to_be_visible()
+        expect(page.locator("#live-map-timeline")).to_be_visible()
+        expect(page.locator("#live-map-timeline")).to_contain_text("No pages found yet")
+        expect(page.locator("#live-map-play")).to_be_disabled()
         expect(page.locator("#live-map-layout")).to_be_hidden()
         page.select_option("#case", "metr")
         expect(page.locator("#evidence-tools-label")).to_be_hidden()
+        page.locator("#attribution-diagram summary").click()
         expect(page.locator("#network")).to_be_visible()
+        # Exercise the empty news map in this test's disposable store.
+        with connection(Path(tmp) / "star.rl") as db:
+            db.execute("MATCH (s:Source) DETACH DELETE s")
+        page.goto(f"http://127.0.0.1:{server.server_port}/?case=star")
+        expect(page.locator("#news-timeline")).to_contain_text("No sources published yet")
+        expect(page.locator("#news-play")).to_be_disabled()
         assert not errors, errors
         browser.close()
         server.shutdown()

@@ -65,7 +65,6 @@
         <h2 id="wording-title">How the wording changed</h2>
         <p>Follow a quote-post to compare its words with the post it embeds.</p>
         {{ timeline('wording', 'Post timeline') }}
-        <div id="quote-branches" role="group" aria-label="Choose a quote-post"></div>
         <div id="quote-comparison" aria-live="polite"></div>
       </section>
       <section id="live-map" hidden aria-labelledby="live-map-title">
@@ -79,17 +78,11 @@
             <ul id="search-runs"></ul>
           </details>
         </div>
-        {{ timeline('live-map', 'Source timeline', true) }}
-        <p id="live-map-empty" hidden></p>
-        <div id="live-map-layout">
-          <div id="live-map-chart">
-            <svg id="live-map-lines" aria-hidden="true"></svg>
-            <div class="map-list">
-              <h3 class="reader-label" id="pages-title" tabindex="-1">Pages found</h3>
-              <ol id="live-map-pages" aria-labelledby="pages-title"></ol>
-            </div>
+        <div id="live-map-chart">
+          {{ timeline('live-map', 'Source timeline', true) }}
+          <div id="live-map-layout">
             <article id="live-map-detail" tabindex="-1" aria-labelledby="reader-heading">
-              <a class="back-to-pages" href="#pages-title">↑ Choose another page</a>
+              <a class="back-to-pages" href="#live-map-time-title">↑ Choose another page</a>
               <div class="reader-byline">
                 <span id="reader-outlet"></span>
                 <a id="reader-link" target="_blank" rel="noopener noreferrer">Open original ↗</a>
@@ -106,6 +99,7 @@
             </article>
           </div>
         </div>
+        <p id="live-map-empty" hidden></p>
       </section>
       <details id="evidence-tools" open>
         <summary id="evidence-tools-label" hidden>Evidence counts, exclusions and export</summary>
@@ -133,6 +127,8 @@
               <span class="hint" id="path-count"></span>
             </div>
             {{ timeline('evidence', 'Publication timeline') }}
+            <details id="attribution-diagram">
+              <summary>Trace measurements and evidence origins</summary>
             <div
               class="map"
               tabindex="0"
@@ -145,6 +141,7 @@
                 aria-label="Interactive attribution paths"
               ></svg>
             </div>
+            </details>
             <p id="map-note"></p>
             <details>
               <summary>Read paths as a list</summary>

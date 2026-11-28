@@ -28,3 +28,22 @@ Each case SHALL have a consistent downloadable store and reproducible counts out
 
 - **WHEN** a judge downloads a case and opens it with the pinned Python SDK
 - **THEN** the documented query reproduces the visible count
+
+### Requirement: Timeline on every map
+
+The reader SHALL place source cards above or below their recorded date on a single horizontal time axis in every map. Time SHALL advance left to right on desktop and mobile. Narrow viewports SHALL allow horizontal scrolling. Cards sharing a date SHALL share its segment, with undated cards in a distinct group. Readers SHALL be able to select a stop by keyboard or touch and replay maps with multiple stops.
+
+#### Scenario: Follow a story over time
+
+- **WHEN** a reader selects a publication day
+- **THEN** the map shows records through that day, including records tied on the same day. An evidence path appears once every reporting document on it can be dated by the selected day. The visible path count changes independently of the investigation’s evidence totals.
+
+#### Scenario: Open a live investigation without publication dates
+
+- **WHEN** the store contains discovery times and lacks source dates
+- **THEN** the map labels the timeline as discovery, shows recorded UTC times and identifies the missing publication dates. Where a provider supplies an estimated publication or update date, the reader can distinguish it from a discovery time.
+
+#### Scenario: Open a sparse or undated map
+
+- **WHEN** a map contains zero records, one record or undated records
+- **THEN** the timeline remains visible. An empty map shows an empty state, undated records remain accessible and replay is disabled when there are fewer than two stops.

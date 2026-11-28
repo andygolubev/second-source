@@ -53,25 +53,7 @@
             <span class="stats" id="stats"></span>
           </div>
           {{ timeline('news', 'Publication timeline') }}
-          <div class="chart" id="chart">
-            <svg id="lines" aria-hidden="true"></svg>
-            <div class="stage">
-              <span class="stage-title">Twitter / X posts</span>
-              <div id="tweets" class="stack"></div>
-            </div>
-            <div class="stage">
-              <span class="stage-title">Stories citing a post</span>
-              <div id="reports" class="stack"></div>
-            </div>
-            <div class="stage">
-              <span class="stage-title">Sites carrying the same story</span>
-              <div class="stack">
-                <div id="editions"></div>
-                <span class="empty" id="waiting" hidden></span>
-              </div>
-            </div>
-            <div id="tip" class="tip" hidden></div>
-          </div>
+          <div id="tip" class="tip" hidden></div>
         </section>
         <aside id="inspector">
           <div class="brow">Source details</div>
@@ -97,13 +79,12 @@
         <details>
           <summary>How the links were checked</summary>
           <p>
-            Each X post was retrieved from X’s official embed service. A line
-            from a post to a report means the reporter linked to it or
-            explicitly quoted and attributed it. Each edition on the right
+            Each X post was retrieved from X’s official embed service. Selecting a report highlights the posts its reporter linked to or
+            explicitly quoted and attributed. Each republished edition
             carries the credited story. The NPR pages name the reporter and
             identify the same NPR article as canonical. The CNN pages carry
             The-CNN-Wire credit and share the lead. Edition pages can contain
-            inherited tweet embeds. The map groups them by the story they carry.
+            inherited tweet embeds. Editions are grouped by publication day and by the story they carry.
           </p>
           <p>
             Dates use the publication day shown by each source. Items on the

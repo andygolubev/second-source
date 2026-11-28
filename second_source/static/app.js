@@ -32,6 +32,9 @@ function report(error) {
 }
 const api = (path) => "/api/" + encodeURIComponent(state.case) + "/" + path;
 function mark(id) {
+  evidenceTimeline?.stop();
+  if (evidenceCards.get(id)?.closest(".time-cards")?.hidden)
+    evidenceTimeline.select(evidenceTimeline.last);
   state.selected = id;
   drawMap();
   inspect(id);
@@ -148,10 +151,6 @@ async function refresh() {
   ex.disabled = false;
   $("restore").hidden = !state.exclude;
   $("export").href = api("export");
-  $("path-count").textContent =
-    data.paths.length +
-    (data.paths.length === 1 ? " path shown" : " paths shown") +
-    " / limit 10";
   $("map-note").textContent =
     data.after.origins === 0
       ? "No verified origin found in this investigation."
@@ -162,22 +161,7 @@ async function refresh() {
     $("map-note").textContent += " The six-hop traversal bound was reached.";
   if (liveCase && !data.paths.length && data.candidates.length)
     $("map-note").textContent += " Choose a page on the source map to review its passages.";
-  const list = $("path-list");
-  list.replaceChildren();
-  for (const path of data.paths) {
-    const li = el("li");
-    for (const id of path.passages)
-      li.append(
-        button(byId.get(id)?.source.publisher || id, () => mark(id)),
-        " → ",
-      );
-    li.append(path.result + " → " + (path.collection || "Unknown origin"));
-    list.append(li);
-  }
-  if (!byId.has(state.selected))
-    state.selected = data.paths[0]?.passages[0] || byId.keys().next().value;
-  drawMap();
-  inspect(state.selected);
+  renderEvidenceTimeline();
   $("all-passages").replaceChildren(
     ...data.passages.map((r) =>
       button(r.source.publisher, () => mark(r.passage.id)),
@@ -211,45 +195,128 @@ async function refresh() {
   );
   await dependencies();
 }
+let evidenceTimeline, wordingTimeline;
+let displayedPaths = [];
+
+const evidenceCards = new Map();
+
+function renderEvidenceTimeline() {
+  evidenceTimeline?.stop();
+  evidenceCards.clear();
+  const passageIds = [...new Set(data.paths.flatMap((path) => path.passages))];
+  const steps = timelineGroups(passageIds, (id) => {
+    const doc = byId.get(id)?.source;
+    return doc?.date || doc?.published_at;
+  }, "passage");
+  evidenceTimeline = mountTimeline("evidence", {
+    steps,
+    status: (i) => {
+      if (i < 0) return "No surviving paths to date";
+      const count = steps.slice(0, i + 1).reduce((n, step) => n + step.items.length, 0);
+      return count + " of " + passageIds.length + " reporting passages · Totals above cover the investigation";
+    },
+    cardsForStep: (step) => step.items.map((id) => {
+      const record = byId.get(id);
+      const card = button("", () => mark(id));
+      card.className = "time-paper";
+      card.setAttribute("aria-controls", "inspection");
+      card.append(el("strong", record?.source.publisher || id), el("small", record?.source.title || id));
+      evidenceCards.set(id, card);
+      return card;
+    }),
+    onSelect: (i) => {
+      const visible = new Set(steps.slice(0, i + 1).flatMap((step) => step.items));
+      displayedPaths = data.paths.filter((path) => path.passages.every((id) => visible.has(id)));
+      $("path-count").textContent = displayedPaths.length + (displayedPaths.length === 1 ? " path shown" : " paths shown") + " / limit 10";
+      if (!visible.has(state.selected)) state.selected = visible.values().next().value || byId.keys().next().value;
+      renderPathList();
+      drawMap();
+      inspect(state.selected);
+    },
+  });
+}
+
+function renderPathList() {
+  const list = $("path-list");
+  list.replaceChildren();
+  for (const path of displayedPaths) {
+    const li = el("li");
+    for (const id of path.passages)
+      li.append(
+        button(byId.get(id)?.source.publisher || id, () => mark(id)),
+        " → ",
+      );
+    li.append(path.result + " → " + (path.collection || "Unknown origin"));
+    list.append(li);
+  }
+}
+
 function renderWording() {
+  wordingTimeline?.stop();
   const edges = data.wording;
   $("wording").hidden = !edges.length;
   if (!edges.length) return;
-  const branch = $("quote-branches");
   const comparison = $("quote-comparison");
-  function show(edge) {
-    for (const item of branch.children)
-      item.setAttribute("aria-pressed", String(item.dataset.url === edge.repost_url));
-    const cards = el("div");
-    cards.className = "quote-cards";
-    for (const [label, author, url, date, text, phrase, context] of [
-      ["Quoted post", edge.author, edge.original_url, edge.original_date, edge.before, edge.before_phrase, edge.context],
-      ["Quote-post", edge.writer, edge.repost_url, edge.published.slice(0, 10), edge.after, edge.after_phrase],
-    ]) {
-      const card = el("div");
-      card.append(el("small", label + " · " + date));
-      if (context) card.append(el("p", "Earlier in the post: “" + context + "”"));
-      const quote = el("blockquote");
-      const start = text.indexOf(phrase);
-      quote.append("“" + text.slice(0, start), el("mark", phrase), text.slice(start + phrase.length) + "”");
-      card.append(quote, sourceLink(url, author + " ↗"));
-      cards.append(card);
-    }
-    comparison.replaceChildren(cards, el("strong", edge.change), el("p", edge.note));
+  const posts = new Map();
+  const quotedBy = new Map();
+  for (const edge of edges) {
+    posts.set(edge.original_url, { url: edge.original_url, day: edge.original_date, author: edge.author, text: edge.before });
+    posts.set(edge.repost_url, { url: edge.repost_url, day: edge.published, author: edge.writer, text: edge.after });
+    quotedBy.set(edge.repost_url, edge);
   }
-  branch.replaceChildren(...edges.map((edge) => {
-    const item = button(edge.author + " → " + edge.writer, () => {
-      show(edge);
-      if (state.claim !== edge.claim) {
-        state.claim = edge.claim;
-        state.exclude = "";
-        refresh().catch(report);
-      }
-    });
-    item.dataset.url = edge.repost_url;
-    return item;
-  }));
-  show(edges.find((edge) => edge.claim === state.claim) || edges[0]);
+  const cards = new Map();
+  function show(edge) {
+    for (const [url, { card, quote }] of cards) {
+      const selected = edge?.repost_url === url;
+      if (quotedBy.has(url)) card.setAttribute("aria-pressed", String(selected));
+      const text = posts.get(url).text;
+      const phrase = selected ? edge.after_phrase : edge?.original_url === url ? edge.before_phrase : null;
+      const start = phrase ? text.indexOf(phrase) : -1;
+      if (start < 0) quote.textContent = "“" + text + "”";
+      else quote.replaceChildren("“" + text.slice(0, start), el("mark", phrase), text.slice(start + phrase.length) + "”");
+    }
+    comparison.replaceChildren();
+    if (edge) comparison.append(el("strong", edge.change), el("p", edge.note));
+  }
+  const steps = timelineGroups([...posts.values()], (post) => post.day, "post");
+  wordingTimeline = mountTimeline("wording", {
+    steps,
+    status: (i) => {
+      const n = steps.slice(0, i + 1).reduce((sum, step) => sum + step.items.length, 0);
+      return n + " of " + posts.size + " posts";
+    },
+    cardsForStep: (step) => step.items.map((post) => {
+      const edge = quotedBy.get(post.url);
+      const card = edge ? button("", () => {
+        wordingTimeline.stop();
+        show(edge);
+        if (state.claim !== edge.claim) {
+          state.claim = edge.claim;
+          state.exclude = "";
+          refresh().then(() => {
+            document.getElementById("wording-board")?.querySelector('button[aria-pressed="true"].quote-post')?.focus({ preventScroll: true });
+          }).catch(report);
+        }
+      }) : el("div");
+      card.className = edge ? "time-paper quote-post" : "time-paper";
+      const quote = el("span");
+      quote.className = "post-words";
+      card.append(el("small", edge ? "Quote-post" : "Original post"), el("strong", post.author));
+      const context = edges.find((item) => item.original_url === post.url)?.context;
+      if (context) card.append(el("small", "Earlier in the post: “" + context + "”"));
+      card.append(quote);
+      cards.set(post.url, { card, quote });
+      const item = el("div");
+      item.className = "post-event";
+      item.append(card, sourceLink(post.url, "Open post ↗"));
+      return item;
+    }),
+    onSelect: (i) => {
+      const urls = new Set(steps.slice(0, i + 1).flatMap((step) => step.items.map((post) => post.url)));
+      const visible = edges.filter((edge) => urls.has(edge.original_url) && urls.has(edge.repost_url));
+      show(visible.find((edge) => edge.claim === state.claim) || visible[0]);
+    },
+  });
 }
 function sourceLink(url, title) {
   const a = el("a", title);
@@ -261,6 +328,7 @@ function sourceLink(url, title) {
   return a;
 }
 function inspect(id) {
+  for (const [key, card] of evidenceCards) card.setAttribute("aria-pressed", String(key === id));
   $("inspection-kind").textContent = "Passage inspector";
   const area = $("inspection");
   area.replaceChildren();
@@ -292,7 +360,7 @@ function svg(tag, attrs, text) {
 function drawMap() {
   const graph = $("network");
   graph.replaceChildren();
-  if (!data.paths.length) {
+  if (!displayedPaths.length) {
     graph.style.minWidth = "0";
     graph.setAttribute("viewBox", "0 0 600 85");
     graph.append(
@@ -300,10 +368,10 @@ function drawMap() {
     );
     return;
   }
-  const longest = Math.max(...data.paths.map((p) => p.passages.length));
+  const longest = Math.max(...displayedPaths.map((p) => p.passages.length));
   const layers = Array.from({ length: longest + 2 }, () => new Map()),
     edges = new Map();
-  for (const p of data.paths) {
+  for (const p of displayedPaths) {
     const nodes = p.passages.map((id, i) => ({
       id: "p:" + id,
       label: byId.get(id)?.source.publisher || id,
@@ -427,6 +495,7 @@ function drawMap() {
     g.dataset.key = n.key;
     g.setAttribute("aria-pressed", String(Boolean(n.selected)));
     g.onclick = () => {
+      evidenceTimeline?.stop();
       n.fn();
       for (const item of graph.querySelectorAll(".graphnode")) {
         const active = item.dataset.key === n.key;

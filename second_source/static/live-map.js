@@ -19,12 +19,7 @@ function renderLiveMap(investigation) {
   }
   const firstFound = (doc) =>
     hits.get(doc.id)?.[0]?.found || doc.retrieved || "";
-  const pages = investigation.leads
-    .map(({ doc }) => doc)
-    .sort(
-      (a, b) =>
-        firstFound(a).localeCompare(firstFound(b)) || a.id.localeCompare(b.id),
-    );
+  const pages = investigation.leads.map(({ doc }) => doc);
   const passages = new Map(
     [...investigation.passages, ...investigation.candidates].map(
       ({ passage }) => [passage.id, passage],
@@ -69,41 +64,22 @@ function renderLiveMap(investigation) {
   $("live-map-empty").textContent = runs.length
     ? "This search returned no pages. Check its outcome in Search history or try another search."
     : "Search for evidence to add the first page to this map.";
-  if (!pages.length) return;
+
 
   const key = investigation.investigation.id + "/" + investigation.claim.id;
   if (lastReading.key !== key) lastReading = { key };
   const publisher = (doc) =>
     (doc.publisher || new URL(doc.url).hostname).replace(/^www\./i, "");
-  const chart = $("live-map-chart");
   const reader = $("live-map-detail");
-  const play = $("live-map-play");
-  const slider = $("live-map-step");
+  const basis = $("live-map-basis");
+  const published = (doc) => doc.date || doc.published_at || doc.estimated_page_date;
+  const hasPublished = pages.some((doc) => timelineDate(published(doc)));
+  basis.hidden = !hasPublished || !pages.some((doc) => timelineDate(firstFound(doc)));
+  basis.value = hasPublished && (basis.hidden || lastReading.basis !== "found") ? "published" : "found";
   const pageButtons = new Map();
   let page;
-  let visible = pages.length;
-  let timer;
-
-  function drawConnection() {
-    const lines = $("live-map-lines");
-    lines.replaceChildren();
-    // On a phone the inspector follows the list in reading order.
-    if (!page || matchMedia("(max-width: 680px)").matches) return;
-    const active = pageButtons.get(page.id).getBoundingClientRect();
-    const host = chart.getBoundingClientRect();
-    const detail = reader.getBoundingClientRect();
-    const x = active.right - host.left;
-    const y = active.top + active.height / 2 - host.top;
-    const endX = detail.left - host.left;
-    const endY = detail.top - host.top + 42;
-    const mid = (x + endX) / 2;
-    lines.append(
-      svg("path", {
-        d: `M ${x} ${y} C ${mid} ${y}, ${mid} ${endY}, ${endX} ${endY}`,
-      }),
-      svg("circle", { cx: endX, cy: endY, r: 3.4 }),
-    );
-  }
+  let steps;
+  let controls;
 
   function showPassage(match, index) {
     const { passage: p, pending } = match;
@@ -193,7 +169,7 @@ function renderLiveMap(investigation) {
         nav.append(el("span", "Passage"));
         excerpts.forEach((match, i) => {
           const btn = button(String(i + 1), () => {
-            stop();
+            controls.stop();
             showPassage(match, i);
           });
           btn.dataset.id = match.passage.id;
@@ -221,6 +197,9 @@ function renderLiveMap(investigation) {
     $("reader-record").open = false;
     const metadata = $("reader-metadata");
     metadata.replaceChildren(el("strong", doc.title));
+    if (published(doc)) metadata.append(el("p",
+      (doc.date || doc.published_at ? "Published · " : "Tavily publication or update estimate · ") + published(doc)
+    ));
     if (doc.status && excerpts.length) metadata.append(el("p", doc.status));
     if (
       doc.content_group &&
@@ -247,19 +226,15 @@ function renderLiveMap(investigation) {
         ),
       );
     }
-    drawConnection();
     if (scroll && matchMedia("(max-width: 680px)").matches) {
       reader.focus({ preventScroll: true });
       reader.scrollIntoView({ block: "start" });
     }
   }
 
-  const list = $("live-map-pages");
-  list.replaceChildren();
   for (const doc of pages) {
-    const row = el("li");
     const btn = button("", (event) => {
-      stop();
+      controls.stop();
       showPage(doc, event.detail > 0);
     });
     btn.className = "source-paper";
@@ -273,64 +248,53 @@ function renderLiveMap(investigation) {
     btn.setAttribute("aria-controls", "live-map-detail");
     btn.title = matches.get(doc.id)[0]?.passage.text || doc.status || doc.title;
     pageButtons.set(doc.id, btn);
-    row.append(btn);
-    list.append(row);
   }
 
-  function stop() {
-    clearInterval(timer);
-    timer = null;
-    play.textContent = "Replay discovery";
-  }
-  function timeline(n, doc) {
-    visible = n;
-    pages.forEach((p, i) => {
-      pageButtons.get(p.id).parentElement.hidden = i >= n;
+  function configureTimeline() {
+    controls?.stop();
+    const discovery = basis.value === "found";
+    steps = timelineGroups(pages, discovery ? firstFound : published, "page", { instant: discovery });
+    const days = new Set(steps.filter((step) => step.key).map((step) => step.key.slice(0, 10)));
+    const zone = days.size === 1 ? timelineDay.format(new Date([...days][0])) + " UTC" : "UTC";
+    const orderedPages = steps.flatMap((step) => step.items);
+    let initial = true;
+    controls = mountTimeline("live-map", {
+      steps,
+      cardsForStep: (step) => step.items.map((doc) => pageButtons.get(doc.id)),
+      title: discovery ? "Discovery timeline" : "Publication timeline",
+      status: (i) => {
+        if (!steps.length) return "No pages found yet";
+        const shown = steps.slice(0, i + 1).reduce((n, step) => n + step.items.length, 0);
+        const count = shown + " of " + number(pages.length, "page");
+        if (discovery) return count + " · " + zone + (hasPublished ? "" : " · Publication dates unavailable");
+        return pages.some((d) => d.estimated_page_date && !d.date && !d.published_at)
+          ? count + " · Estimated dates may reflect updates" : count;
+      },
+      onSelect: (i) => {
+        if (i < 0) return;
+        const preferred = initial && (pages.find((d) => d.id === lastReading.page) ||
+          orderedPages.find((d) => matches.get(d.id).length));
+        initial = false;
+        showPage(preferred || steps[i].items[0]);
+      },
     });
-    slider.value = n;
-    const position = n + " of " + number(pages.length, "page");
-    slider.setAttribute("aria-valuetext", position);
-    $("live-map-position").textContent = position;
-    showPage(doc);
   }
+  basis.onchange = () => {
+    lastReading.basis = basis.value;
+    configureTimeline();
+  };
   openLivePassage = (id) => {
-    const i = pages.findIndex((doc) =>
-      matches.get(doc.id).some(({ passage }) => passage.id === id),
-    );
-    if (i === -1) return false;
-    stop();
+    const doc = pages.find((d) => matches.get(d.id).some(({ passage }) => passage.id === id));
+    if (!doc) return false;
+    controls.stop();
+    const i = steps.findIndex((step) => step.items.includes(doc));
+    if (i > controls.index) controls.select(i);
     lastReading.passage = id;
-    timeline(Math.max(visible, i + 1), pages[i]);
+    showPage(doc);
     reader.focus();
     reader.scrollIntoView({ block: "nearest" });
     return true;
   };
-  slider.max = pages.length;
-  slider.disabled = play.disabled = pages.length < 2;
-  slider.oninput = () => {
-    stop();
-    timeline(Number(slider.value), pages[Number(slider.value) - 1]);
-  };
-  play.onclick = () => {
-    if (timer) return stop();
-    timeline(1, pages[0]);
-    play.textContent = "Pause";
-    timer = setInterval(() => {
-      timeline(visible + 1, pages[visible]);
-      if (visible === pages.length) stop();
-    }, 1400);
-  };
-  const observer = new ResizeObserver(drawConnection);
-  observer.observe(chart);
-  observer.observe(reader);
-  closeLiveMap = () => {
-    stop();
-    observer.disconnect();
-  };
-  timeline(
-    visible,
-    pages.find((p) => p.id === lastReading.page) ||
-      pages.find((p) => matches.get(p.id).length) ||
-      pages[0],
-  );
+  configureTimeline();
+  closeLiveMap = () => controls.stop();
 }

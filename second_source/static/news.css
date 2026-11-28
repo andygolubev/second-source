@@ -66,7 +66,6 @@ header .wrap {
 .tab,
 .date,
 .kind,
-.status,
 .copy-heading,
 .action,
 .stage-title,
@@ -85,21 +84,12 @@ nav {
   gap: 5px;
   align-items: center;
 }
-.tab,
-.day,
-.play {
+.tab {
   font-size: 13px;
   border: 1px solid var(--rule);
   border-radius: 22px;
   background: transparent;
   padding: 7px 13px;
-}
-.tab[aria-pressed="true"],
-.day[aria-pressed="true"],
-.play {
-  background: var(--ink);
-  color: #fff;
-  border-color: var(--ink);
 }
 h1 {
   font:
@@ -128,8 +118,7 @@ h1 em {
 .main {
   min-width: 0;
 }
-.topline,
-.tools {
+.topline {
   display: flex;
   gap: 12px;
   align-items: center;
@@ -150,47 +139,7 @@ h1 em {
   font-size: 12px;
   color: var(--muted);
 }
-.chart {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  grid-template-columns: 25% 24% 39%;
-  justify-content: space-between;
-  min-height: 345px;
-  padding: 16px 20px 20px;
-  background-color: #f1f1e9;
-  background-image: radial-gradient(#cbc8be 0.75px, transparent 0.75px);
-  background-size: 12px 12px;
-}
-#lines {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -1;
-  pointer-events: none;
-}
-.stage {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  min-width: 0;
-}
-.stage-title {
-  font-size: 12px;
-  font-weight: 650;
-  color: #5b5360;
-  letter-spacing: 0.025em;
-  white-space: nowrap;
-}
-.stack {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  justify-content: center;
-  flex: 1;
-  padding-top: 15px;
-}
+.main { position: relative; }
 .node {
   text-align: left;
   padding: 8px 10px;
@@ -215,6 +164,7 @@ h1 em {
   margin-top: 3px;
 }
 .kind {
+  display: block; margin-bottom: 4px;
   font-size: 10px;
   font-weight: 650;
   letter-spacing: 0.06em;
@@ -261,32 +211,6 @@ h1 em {
 .copy.on {
   background: #f8e5ec;
   color: #6b2345;
-}
-.bar {
-  border-top: 1px solid var(--rule);
-}
-.tools {
-  flex-wrap: wrap;
-  min-height: 59px;
-  gap: 7px;
-}
-.days {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.day,
-.play {
-  padding: 6px 10px;
-  font-size: 12px;
-}
-.play {
-  min-width: 76px;
-}
-.status {
-  font-size: 12px;
-  margin-left: auto;
-  color: var(--muted);
 }
 .empty {
   font-size: 13px;
@@ -401,10 +325,6 @@ footer p {
   .work {
     grid-template-columns: minmax(0, 1fr) 255px;
   }
-  .chart {
-    padding: 12px;
-    grid-template-columns: 25% 25% 40%;
-  }
   .stats {
     font-size: 11px;
   }
@@ -414,18 +334,14 @@ footer p {
 }
 @media (max-width: 800px) {
   .work {
-    grid-template-columns: 100%;
+    grid-template-columns: minmax(0, 1fr);
   }
   aside {
     border-left: 0;
     border-top: 1px solid var(--rule);
   }
-  .topline,
-  .tools {
+  .topline {
     padding: 12px;
-  }
-  .status {
-    margin-left: 2px;
   }
 }
 @media (max-width: 560px) {
@@ -447,23 +363,7 @@ footer p {
     flex-direction: column;
     gap: 3px;
   }
-  .chart {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
-  .stage-title {
-    padding-bottom: 4px;
-  }
-  .stack {
-    padding: 2px 0 4px;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
-    align-items: center;
-    gap: 7px;
-    min-height: 45px;
-  }
   .node {
-    height: 100%;
     padding: 7px;
   }
   .node strong {
@@ -471,9 +371,6 @@ footer p {
   }
   .node small {
     font-size: 11px;
-  }
-  .status {
-    width: 100%;
   }
   .copy {
     padding: 5px 7px;
@@ -540,11 +437,6 @@ footer {
   gap: 15px;
   flex-wrap: wrap;
 }
-#editions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
 .edition-group {
   margin: 0;
 }
@@ -567,5 +459,3 @@ footer {
 }
 
 .map-guide { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
-.time-label { font-size: 12px; color: var(--muted); }
-.stage-title { white-space: normal; }
