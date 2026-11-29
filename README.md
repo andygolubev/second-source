@@ -1,18 +1,25 @@
 # Second Source
 
-Follow a Twitter/X post into the news. See which newsrooms cited it, which websites carried their stories and how the wording changed. The evidence reader also traces reported measurements to the studies behind them.
+Trace a claim to its sources, compare the passages on a timeline, and see what supports or qualifies it. Second Source was built for the Neo4j hackathon.
 
-Second Source was built for the Neo4j hackathon.
+## Start here
 
-## Run the investigation
+Run `make demo` with Python 3.11+ and uv, or `make docker-demo` with Docker Compose. Open [Second Source](http://127.0.0.1:8765/). Home always starts with a blank **New investigation** prompt available. Active investigations stay in the menu on the right. Return home by clicking the Second Source name.
 
-With Docker Engine/Desktop and Compose v2, run `make docker-demo`. With Python 3.11+ and uv, run `make demo` in the checkout. Both serve **http://127.0.0.1:8765**. The prepared case works offline after setup.
+Start in the [demo gallery](http://127.0.0.1:8765/gallery). Both examples are exports of real Second Source investigations and open offline.
 
-**First click Iowa Public Radio, then Inspect NPR.** The 22 station websites in the Elmo sample all carry Bill Chappell’s article. Click **The question** to read the original post. In **The chorizo star**, choose **Replay** to see the physicist’s posts, the coverage and 10 copies of CNN’s story appear by publication day. Select any source to inspect its wording, evidence and public link. The address bar preserves the pinned source and date.
+| Story | What to do on the map |
+| --- | --- |
+| **The Olympic cardboard bed rumor** | Click **Replay**. Read AFP’s Tokyo fact-check, then open Metro’s Paris coverage to see how athletes responded when the same claim resurfaced three years later. Five publishers, 15 matched passages. |
+| **How Apophis came off the risk list** | Click the 2004 bulletin, then the 2013 and 2021 JPL cards. Each update addresses a different possible impact year. Five pages, 15 matched passages. |
 
-The two maps open directly at [Elmo’s check-in](http://127.0.0.1:8765/?case=elmo) and [The chorizo star](http://127.0.0.1:8765/?case=star). **New investigation** opens a prompt window on the current map. Use **Open investigations** on the right to switch cases. Select **Evidence investigations** to open the [METR evidence reader](http://127.0.0.1:8765/?case=metr).
+The gallery previews count distinct pages across the whole investigation, including follow-up searches. The horizontal marks show dated coverage. Estimated dates can reflect a later update. In live mode **Run this claim again** opens a separate investigation. [Sources and run provenance](fixtures/gallery/README.md)
 
-## The METR evidence reader
+For a new live search, configure the two local key files and run `make live` as described below. The native data directory starts empty. To clear the saved menu later, run `make stop`, `make reset-cases`, then `make live` (or `make demo`). The reset moves the case stores into a dated subdirectory of `data/archive/` and prints the location. To restore one, stop the server and move its original `.rl` file back to `data/`.
+
+## Reference fixtures for development
+
+The original curated and synthetic graphs are available to the CLI and test suite. To use their old reader URLs on a native development server, start it with `SECOND_SOURCE_REFERENCE_FIXTURES=1 make demo` and open the [METR evidence reader](http://127.0.0.1:8765/?case=metr).
 
 **Click MarketScreener in Evidence paths.** Its passage inspector shows the Reuters attribution. Under **Set aside**, choose **Publisher → Reuters**, restore the baseline, then choose **Study → METR early-2025 trial**.
 
@@ -24,7 +31,7 @@ The two maps open directly at [Elmo’s check-in](http://127.0.0.1:8765/?case=el
 
 MarketScreener remains a reporting document when Reuters is excluded. Its route through the wire disappears. Ars Technica, the authors’ overview and the paper still reach the measured result. Setting aside the study removes that result from every path. Each comparison is a read-only query.
 
-Switch **Finding** to **Retrospective estimate** for the participants’ 20% estimate or **Pre-task forecast** for their 24% prediction. Below the graph, inspect dependent claims, search the full-text passage index, or open the graph’s suggested search for separate observations. Choose the **Synthetic** investigation for distinct analyses of shared data, a replication, a scope mismatch and a citation cycle.
+Switch **Finding** to **Retrospective estimate** for the participants’ 20% estimate or **Pre-task forecast** for their 24% prediction. Below the graph, inspect dependent claims, search the full-text passage index, or open the graph’s suggested search for separate observations. Open [the synthetic fixture](http://127.0.0.1:8765/?case=synthetic) for distinct analyses of shared data, a replication, a scope mismatch and a citation cycle.
 
 **Social example.** Open [the Bluesky quote-post trail](http://127.0.0.1:8765/?case=social) or choose **Explore a quote-post trail**. Compare two public posts that embed the same METR announcement. Selecting a branch highlights the changed words and shows the evidence for that version of the claim. The prepared example works offline. [Provenance](docs/sources.md#bluesky-quote-posts) · [Relate traversal](queries/wording.cypher)
 
@@ -37,9 +44,9 @@ uv run --frozen python -m second_source.cli news fixtures/elmo.rl
 uv run --frozen python -m second_source.cli inspect fixtures/metr.rl timing
 ```
 
-`make seed` rebuilds the packaged stores from annotated JSON. Native startup copies missing cases into `data/`. Docker uses the named `investigations` volume. Live cases appear in **Open investigations** after restart. Use `make stop` for native mode or `make docker-stop` for Compose. Both preserve investigations.
+`make seed` rebuilds the packaged stores from annotated JSON. The prepared fixtures are read directly from the package in reference mode. Docker uses the named `investigations` volume. Live cases appear in **Open investigations** after restart. Use `make stop` for native mode or `make docker-stop` for Compose. Both preserve investigations.
 
-The Twitter/X maps use `CITES_POST` for a report’s explicit reference and `REPUBLISHES` for an edition’s documented credit. Relate counts documents per day, groups editions by credited report and traces upstream sources. The JSON endpoint is `/api/<case>/view`; the same graph powers the landing page. The counts describe the selected sample. [Source records](fixtures/elmo.json) · [Star-photo records](fixtures/star.json) · [Edition query](queries/news_editions.cypher)
+The Twitter/X maps use `CITES_POST` for a report’s explicit reference and `REPUBLISHES` for an edition’s documented credit. Relate counts documents per day, groups editions by credited report and traces upstream sources. The JSON endpoint is `/api/<case>/view`; the same graph powers the reference reader. The counts describe the selected sample. [Source records](fixtures/elmo.json) · [Star-photo records](fixtures/star.json) · [Edition query](queries/news_editions.cypher)
 
 Relate traverses passage attribution, groups measurements and collections using distinct IDs, filters entire paths for exclusions, traces dependencies in reverse and retrieves indexed passages. The browser arranges the returned paths. A display limit of ten paths is independent of the aggregate queries. Attribution traversal covers six hops, with a frontier warning where a seventh exists. [Named queries](queries/) · [Schema and semantics](openspec/changes/build-second-source/design.md)
 
@@ -51,7 +58,9 @@ Relate traverses passage attribution, groups measurements and collections using 
 4. Read the **AI finding** above the published timeline. Use **Inspect passage** to open a cited excerpt. Each source card shows whether its words support, qualify or contradict the claim, or leave it unresolved. The inspector gives the quotation, explanation, attribution and source link. Undated pages appear under **Date unknown**.
 5. The separate evidence counts come from traced reporting, measurements and collections in Relate. A document can establish what an agency announced without identifying an independent study. Use **Set aside**, **Restore baseline** and **Download .rl** to inspect the graph. Older investigations offer **Check saved passages with AI**, which assesses their stored quotations without retrieving the pages again.
 
-The page judge selects identifiers assigned to excerpts of the retrieved text. A separate research planner checks the excerpts against the whole claim, can correct individual verdicts, decides whether to read more and cites the passages behind its answer. A targeted second search can look for a firsthand record missing from the original shortlist. For a U.S. device clearance, the search checks the FDA decision for the authorized scope. When that record is inaccessible the scope remains inconclusive.
+Each new search starts with Tavily’s general web index and can shortlist up to ten results per query. Newsrooms, public agencies, research publications and social posts are all eligible. If discovery yields only social posts, a follow-up can search beyond those platforms. An explicit attribution can instead prompt a lookup of the original post or formal record.
+
+When a checked passage links to a study, report or other page, the planner can read that page even if it was absent from the search results. The map lets you move between the selected page and the exact passage that linked to it. The page judge selects excerpts from retrieved text and the planner cites the ones that support its finding. For a U.S. device clearance, the search checks the FDA decision for the authorized scope. When that record is inaccessible the scope remains inconclusive.
 
 **Five live sources per investigation is a hard ceiling**, including extensions and failed reads. The server reserves each paid call before sending it. Loading a saved case spends no credits. The default settings are below.
 
@@ -65,7 +74,11 @@ The page judge selects identifiers assigned to excerpts of the retrieved text. A
 | `RESEARCH_MODEL_CALLS` | 5 | Page assessments across launches, 1–5 |
 | `RESEARCH_TIMEOUT` | 35 | Seconds per provider request, 1–60 |
 
-Each launch has an idempotency key. If the first automatic source selection is malformed, the server reads the highest-ranked eligible result. An invalid evidence decision or a provider failure is recorded as an interruption. Search history distinguishes eligible search results from pages selected to read. Paid calls have no automatic retries. [Tavily Search](https://docs.tavily.com/documentation/api-reference/endpoint/search) · [Tavily Extract](https://docs.tavily.com/documentation/api-reference/endpoint/extract) · [Token Factory structured output](https://docs.tokenfactory.nebius.com/ai-models-inference/json)
+For public statements, the map distinguishes cited documents, credited reporting sources, and original posts. The reporting source comes from the retrieved byline, wire dateline, or publisher. The source inspector links a quoted claim to the matching archived or direct record and its publication time. A failed read of the original stays on the timeline. Relate groups verified records by the original post permalink. Study and measurement counts remain separate.
+
+An attributed quote can trigger a second search scoped to its platform and public archives. For Trump’s Truth, if the text extraction omits the publication time, the backend can read the visible metadata table from the same public archive page. This keyless request runs within the investigation budget and checks the original URL before using the timestamp.
+
+Each launch has an idempotency key. If the first automatic source selection is malformed, the server reads the highest-ranked eligible result. An invalid evidence decision or a provider failure is recorded as an interruption. Search history counts candidate sources and pages selected to read. Paid calls have no automatic retries. [Tavily Search](https://docs.tavily.com/documentation/api-reference/endpoint/search) · [Tavily Extract](https://docs.tavily.com/documentation/api-reference/endpoint/extract) · [Token Factory structured output](https://docs.tokenfactory.nebius.com/ai-models-inference/json)
 
 For a reproducible paid test, start live mode and run `python3 scripts/check_live_claim.py fda`. Use `dart` for a supported claim or `wrong-target` for a contradicted one. Append `--case live-<id>` to check a saved result without using credits. [Recorded experiments](openspec/changes/build-second-source/verification.md#automatic-assessment-november-28-2026)
 

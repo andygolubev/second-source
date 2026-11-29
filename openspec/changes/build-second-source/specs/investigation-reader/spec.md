@@ -50,7 +50,27 @@ The reader SHALL place source cards above or below their recorded date on a sing
 
 ### Requirement: Investigation navigation
 
-Every reader SHALL offer a right-aligned Open investigations menu with links to saved and prepared cases and an indication of the current case. New investigation SHALL open a blank prompt dialog on the current page and focus its input.
+Every reader SHALL offer a right-aligned Open investigations menu with links to the active workspace’s saved investigations and an indication of the current saved case. New investigation SHALL open a blank prompt dialog on the current page and focus its input.
+
+#### Scenario: Start with a blank workspace
+
+- **WHEN** a reader opens home on a fresh installation, revisits home with saved investigations, or follows a retired case link
+- **THEN** home offers a new blank investigation and a separate demo gallery, with no case selected or created. Startup adds no example stores to the active workspace.
+
+#### Scenario: Inspect a genuine gallery run
+
+- **WHEN** the reader opens a gallery example offline
+- **THEN** its stored live run, findings, sources, passages, and Relate export are available without provider calls. Rerunning its claim in live mode starts a fresh investigation with a separate budget.
+
+#### Scenario: Clear the saved case list
+
+- **WHEN** the owner resets a stopped native workspace
+- **THEN** its active case files move to a local archive, the saved list becomes empty, and the gallery remains available.
+
+#### Scenario: Choose a story by its timeline
+
+- **WHEN** a reader compares featured investigations
+- **THEN** each preview shows the dated coverage span and distinct source pages and matched passages across all its saved searches. Undated pages count toward coverage and have no dated stop. Links in passages remain distinct from pages the application read.
 
 #### Scenario: Start from a repost map
 

@@ -1,4 +1,4 @@
-.PHONY: demo auth-init live test verify stop browser benchmark seed docker-demo docker-live docker-stop
+.PHONY: reset-cases demo auth-init live test verify stop browser benchmark seed docker-demo docker-live docker-stop
 
 demo:
 	uv run --frozen python -m scripts.server demo
@@ -11,6 +11,9 @@ live: auth-init
 
 stop:
 	uv run --frozen python -m scripts.server stop
+
+reset-cases:
+	uv run --frozen python -m scripts.archive_cases
 
 test:
 	uv run --frozen python -m unittest discover -s tests -v

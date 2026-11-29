@@ -13,17 +13,15 @@ class NewsMaps(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.data = Path(self.tmp.name)
-        self.client = create_app(self.data).test_client()
+        self.client = create_app(self.data, reference_fixtures=True).test_client()
 
     def test_offline_entry_catalog_and_download(self):
         with patch("second_source.live.keys", side_effect=AssertionError("offline")):
             home = self.client.get("/")
-            self.assertIn(b"How one Elmo tweet became", home.data)
+            self.assertIn(b"Where did this claim come from?", home.data)
             catalog = self.client.get("/api/cases").json["cases"]
-            self.assertEqual(
-                {c["id"] for c in catalog if c.get("reader") == "news"},
-                {"elmo", "star"},
-            )
+            self.assertEqual(catalog, [])
+            self.assertEqual(list(self.data.glob("*.rl")), [])
             for case, report, copies, edition in [
                 ("elmo", "NPR", 22, "Iowa Public Radio"),
                 ("star", "CNN", 10, "ABC17"),
@@ -50,6 +48,7 @@ class NewsMaps(unittest.TestCase):
     def test_reimport_and_graph_derived_totals(self):
         case = fixture("star")
         path = self.data / "star.rl"
+        path.write_bytes(self.client.get("/api/star/export").data)
         with connection(path) as db:
             baseline = news_view(db)
             ingest_news(db, case)

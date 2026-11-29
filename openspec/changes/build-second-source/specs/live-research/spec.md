@@ -11,6 +11,16 @@ Live mode SHALL use explicit backend file credentials, bounded Tavily Search and
 - **WHEN** Tavily supplies a snippet but extraction fails
 - **THEN** the URL and unresolved status remain inspectable without a verified measurement
 
+#### Scenario: Start or extend an open-web investigation
+
+- **WHEN** a reader launches a search and a search call remains
+- **THEN** use the reader's question and claim context in an unrestricted general web search. Consider up to ten results per search, including official websites, research and news. A saved social attribution shall not replace the reader's new question. If only social pages surface, the planner can seek other websites or resolve an explicit attribution within the existing budget.
+
+#### Scenario: Follow a web citation
+
+- **WHEN** a checked passage contains a link to a public page absent from the search results
+- **THEN** offer that URL and its citing passage to the planner. If opened, the target consumes one of the five page reads. The map links the two pages through the citing passage. A link by itself contributes zero verified origins.
+
 ### Requirement: Review and persistence
 
 Each candidate SHALL identify its page, scope, attribution and a short verbatim passage validated against retrieved text. A schema-validated automatic assessment SHALL explain how that passage bears on the literal claim.
@@ -96,3 +106,22 @@ The server SHALL admit live sources individually. The planner SHALL select an el
 
 - **WHEN** the evidence planner proposes an unlisted source, malformed output or a sufficiency decision without a valid stored passage
 - **THEN** the run records an incomplete outcome, keeps previously imported pages and creates no evidence relationship for that decision
+
+### Requirement: Trace a reported public statement
+
+The system SHALL distinguish reporting editions, credited reporting organizations, and verified original statements. A statement SHALL have a stable platform permalink. Its existence and publication time SHALL be shown with the retrieved record that establishes them. Statement records and measurement origins have different units.
+
+#### Scenario: A single edition quotes another platform
+
+- **WHEN** several assessed passages on one page quote the same public statement
+- **THEN** the finding counts one cited document, opens the operative quotation with its context, and shows the attributed speaker and platform. An unresolved attribution prompts a bounded lookup of the quoted words, speaker and date even when the reporting page was classified as firsthand.
+
+#### Scenario: An archive preserves an inaccessible original
+
+- **WHEN** a retrieved archive identifies the original permalink, matches the speaker and quoted words, and supplies the original publication date
+- **THEN** the reader can inspect that archive passage and open the attributed URL. A failed direct read remains visible. Direct and archived records of the same post count as one original statement.
+
+#### Scenario: A credited wire copy and a demand for action
+
+- **WHEN** a news service's report and a republication bearing its byline or wire dateline are both cited
+- **THEN** the map shows two documents and one credited reporting source. A request for someone's resignation alone supplies insufficient evidence for a claim that the employer fired them.

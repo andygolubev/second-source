@@ -6,6 +6,14 @@ from urllib.request import Request, urlopen
 from uuid import uuid4
 
 CASES = {
+    "intel-statement": (
+        "On August 7, 2025, Donald Trump publicly called for Intel CEO Lip-Bu Tan to resign.",
+        "supported",
+    ),
+    "intel-firing": (
+        "Intel fired Lip-Bu Tan on August 7, 2025.",
+        ("inconclusive", "contradicted"),
+    ),
     "fda": (
         "In May 2025, U.S. regulators cleared the first blood test to help diagnose Alzheimer’s disease in adults aged 55 and older who show symptoms.",
         "qualified",
@@ -48,14 +56,20 @@ def main():
     passages = {c["passage"]["id"]: c["passage"] for c in view["candidates"]}
     cited = [passages[pid] for pid in run["passages"]]
     if (
-        run["question"] != question
-        or run["conclusion"] != expected
+        view["claim"]["title"] != question
+        or run["conclusion"] not in ((expected,) if isinstance(expected, str) else expected)
         or not cited
         or not 1 <= len(view["leads"]) <= 5
     ):
         raise SystemExit(
             f"Expected a cited {expected} conclusion for the selected question."
         )
+    if args.example == "intel-statement":
+        records = view["source_map"]["statement_traces"]
+        if not any(r["method"] in ("archive", "direct") and r["evidence_passage"] in run["passages"] for r in records):
+            raise SystemExit("The original statement is still unresolved in this run.")
+        if "must resign, immediately" not in cited[0]["text"].casefold():
+            raise SystemExit("The first citation should open the operative quotation.")
     if args.example == "fda":
         for role, threshold in (("formal_record", "50"), ("announcement", "55")):
             if not any(

@@ -30,3 +30,7 @@
 - [x] 6.1 Bind passage verdicts to excerpts of retrieved text and preserve the evidence-origin rules.
 - [x] 6.2 Compare primary records, bound targeted follow-ups, and support automatic checks of older saved quotations.
 - [x] 6.3 Exercise the map, negative cases, provider failures, and a real search against independently checked FDA and NASA records.
+- [x] 6.4 Start at an empty home, archive saved cases on request, and expose completed provider-generated investigations in an offline gallery.
+- [x] 6.5 Feature two multi-year live investigations, preview their stored coverage and passage counts, and replay their dated sources in the browser.
+- [x] 6.6 Follow explicit public-statement attribution, ground cited document and wire-source counts, distinguish archival proof from direct reads, and check the firing variant.
+- [x] 6.7 Search the open web on launch and extension, follow passage links within the five-page budget, and verify ordinary website discovery through the live browser flow.

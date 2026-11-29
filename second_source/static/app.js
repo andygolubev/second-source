@@ -37,7 +37,6 @@ function group(select, name, choices, key) {
 async function loadCases() {
   const result = await loadCaseMenu(state.case);
   state.live = result.live;
-  if (!result.cases.some((item) => item.id === state.case)) state.case = "metr";
 }
 async function refresh() {
   const version = ++state.version;
@@ -66,8 +65,8 @@ async function refresh() {
   }
   const plainHeading = liveCase || data.wording.length > 0;
   $("headline").closest(".case-poster").classList.toggle("live-case", plainHeading);
-  $("social-example").hidden = state.case === "social";
-  $("edition").textContent = data.investigation.kind + " investigation";
+  if ($("social-example")) $("social-example").hidden = state.case === "social";
+  $("edition").textContent = document.body.dataset.gallery === "true" ? "Demo gallery · Saved live run" : data.investigation.kind + " investigation";
   $("case-title").textContent = liveCase ? "" : data.investigation.title;
   $("case-title").hidden = liveCase;
   const uniqueKinds =
@@ -572,8 +571,10 @@ $("lookup").onsubmit = async (e) => {
     report(err);
   }
 };
-$("research").onclick = $("live-research").onclick = () =>
-  openResearch({ case: state.case, claim: state.claim }, $("question").textContent);
+$("research").onclick = $("live-research").onclick = () => {
+  if (document.body.dataset.gallery === "true") openResearch(null, data.claim.title);
+  else openResearch({ case: state.case, claim: state.claim }, $("question").textContent);
+};
 
 loadCases().then(refresh).then(() => {
   if (data.investigation.kind === "Live" && ["#live-map", "#search-history"].includes(location.hash)) {

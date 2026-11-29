@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+from urllib.parse import urljoin
 from tempfile import TemporaryDirectory
 from threading import Event, Thread
 from unittest.mock import patch
@@ -73,18 +74,21 @@ def check_card_positions(board, selector, *, mobile=False):
         assert board.evaluate("b => b.parentElement.scrollWidth > b.parentElement.clientWidth")
 
 
-def open_case(page, case):
-    page.locator("#case-menu summary").click()
-    page.locator(f'#case-links a[href="/?case={case}"]').click()
+def open_fixture(page, case):
+    page.goto(urljoin(page.url, f"/?case={case}"))
 
 
 def check_live_launch(browser):
     """Use the real launch and polling endpoints, with only external calls replaced."""
     release = Event()
     quote = "The instrument took readings for twenty-seven years."
+    report = "https://science.example/report"
+    log = "https://observatory.example/log"
 
     def transport(url, key, payload):
         if url.endswith("/search"):
+            if payload["query"] == "Follow the published log":
+                return {"results": [{"url": report, "title": "Science report"}]}
             pages = [
                 {"url": "https://mission.example/record", "title": "Mission record"},
                 {"url": "https://news.example/story", "title": "News coverage"},
@@ -92,6 +96,8 @@ def check_live_launch(browser):
             return {"results": [] if "Empty search" in payload["query"] else pages}
         if url.endswith("/extract"):
             address = payload["urls"][0]
+            if address == report:
+                return {"results": [{"url": report, "raw_content": f"The [observation log]({log}) gives the duration of data collection."}]}
             if "news.example" in address:
                 raise ResearchError("Page unavailable")
             return {"results": [{"url": address, "raw_content": quote}]}
@@ -124,7 +130,7 @@ def check_live_launch(browser):
             Thread(target=server.serve_forever, daemon=True).start()
             page = browser.new_page()
             try:
-                page.goto(f"http://127.0.0.1:{server.server_port}/?case=star")
+                page.goto(f"http://127.0.0.1:{server.server_port}/")
                 previous = page.url
                 page.get_by_role("button", name="New investigation").click()
                 dialog = page.get_by_role("dialog")
@@ -148,7 +154,7 @@ def check_live_launch(browser):
                 release.set()
                 expect(dialog).to_have_count(0)
                 expect(page.locator("#live-map-title")).to_be_focused()
-                expect(page.locator("#live-totals")).to_contain_text("2 search results on map")
+                expect(page.locator("#live-totals")).to_contain_text("2 source pages on map")
                 expect(page.locator("#search-runs")).to_contain_text("Completed with unresolved requests")
                 expect(page.locator("#search-stop")).to_contain_text("Claim supported")
                 expect(page.locator("#reader-passage")).to_contain_text(quote)
@@ -168,14 +174,41 @@ def check_live_launch(browser):
                 expect(page.locator("#live-map-empty")).to_contain_text("found 2 eligible results and stopped before opening a page")
                 expect(page.locator("#search-stop")).to_contain_text("Search interrupted")
                 expect(page.locator("#search-stop")).not_to_contain_text("AI finding")
-                expect(page.locator("#search-runs")).to_contain_text("2 eligible search results · 0 pages selected")
+                expect(page.locator("#search-runs")).to_contain_text("2 candidate sources · 0 pages selected")
                 page.click("#new")
                 query.fill("Original mission record")
                 launch.click()
                 expect(page.locator("#search-stop")).to_contain_text("Claim supported")
-                expect(page.locator("#live-totals")).to_contain_text("1 search result on map")
+                expect(page.locator("#live-totals")).to_contain_text("1 source page on map")
                 page.locator("#search-stop").get_by_role("button", name="Inspect passage 1").click()
                 expect(page.locator("#reader-passage blockquote")).to_contain_text(quote)
+
+                page.click("#new")
+                query.fill("Follow the published log")
+                launch.click()
+                expect(page.locator("#live-totals")).to_contain_text("2 source pages on map")
+                page.locator("button.source-paper").filter(has_text="Science report").click()
+                page.get_by_role("button", name="View observatory.example on the map").click()
+                expect(page.locator("#reader-passage blockquote")).to_contain_text(quote)
+                page.get_by_role("button", name="Cited by science.example · Read passage").click()
+                expect(page.locator("#reader-passage blockquote")).to_contain_text("observation log")
+
+                page.get_by_role("link", name="Second Source", exact=True).click()
+                expect(page.locator("#live-map")).to_have_count(0)
+                page.get_by_role("link", name="Demo gallery").click()
+                page.locator('a[href*="gallery-apophis"]').click()
+                expect(page.locator("#live-map-title")).to_be_focused()
+                saved_claim = page.locator("#headline").text_content()
+                page.get_by_role("button", name="Run this claim again").click()
+                expect(query).to_have_value(saved_claim)
+                with page.expect_request(lambda r: r.url.endswith("/api/research") and r.method == "POST") as launched:
+                    launch.click()
+                assert "case" not in launched.value.post_data_json
+                expect(page.locator("#live-map-title")).to_be_focused()
+                assert "case=live-" in page.url
+                page.get_by_role("link", name="Second Source", exact=True).click()
+                page.get_by_role("button", name="New investigation").click()
+                expect(query).to_have_value("")
             finally:
                 release.set()
                 page.close()
@@ -185,7 +218,7 @@ def check_live_launch(browser):
 def main():
     with TemporaryDirectory() as tmp, sync_playwright() as pw:
         pending_case = seed_pending_search(tmp)
-        server = make_server("127.0.0.1", 0, create_app(tmp))
+        server = make_server("127.0.0.1", 0, create_app(tmp, reference_fixtures=True))
         Thread(target=server.serve_forever, daemon=True).start()
         browser = pw.chromium.launch(
             executable_path=os.environ.get("BROWSER_PATH") or None
@@ -194,6 +227,26 @@ def main():
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(f"http://127.0.0.1:{server.server_port}")
+        expect(page.get_by_role("heading", level=1)).to_have_text("Where did this claim come from?")
+        page.get_by_role("link", name="Demo gallery").click()
+        expect(page.locator(".example")).to_have_count(2)
+        page.get_by_role("link", name="How Apophis came off the risk list", exact=False).click()
+        expect(page.locator("#live-map-title")).to_be_focused()
+        expect(page.locator("#edition")).to_have_text("Demo gallery · Saved live run")
+        expect(page.locator("#search-stop")).to_contain_text("Claim supported")
+        check_card_positions(page.locator("#live-map-board"), ".source-paper")
+        page.locator("#live-map-play").click()
+        expect(page.locator("#live-map-board .source-paper:visible")).to_have_count(1)
+        page.locator("#live-map-timeline .timeline-stop").last.click()
+        page.locator("#search-stop button").first.click()
+        expect(page.locator("#reader-passage blockquote")).to_be_visible()
+        page.get_by_role("link", name="Second Source", exact=True).click()
+        expect(page.locator("#live-map")).to_have_count(0)
+        page.locator("#case-menu summary").click()
+        expect(page.locator("#case-links a")).to_have_count(1)
+        page.locator("#case-links a").click()
+        expect(page.locator("#live-map-title")).to_be_visible()
+        open_fixture(page, "elmo")
         expect(page.locator(".copy:visible")).to_have_count(22)
         check_card_positions(page.locator("#news-board"), ".node, .copy")
         expect(page.locator('#news-board [data-date="2024-01-31"] .copy')).to_have_count(22)
@@ -228,6 +281,12 @@ def main():
         phone.locator(".copy", has_text="KVIA").tap()
         expect(phone.locator("#name")).to_have_text("KVIA")
         assert phone.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        phone.goto(f"http://127.0.0.1:{server.server_port}/gallery")
+        phone.get_by_role("link", name="The Olympic cardboard bed rumor", exact=False).tap()
+        expect(phone.locator("#live-map-title")).to_be_focused()
+        check_card_positions(phone.locator("#live-map-board"), ".source-paper", mobile=True)
+        phone.locator("#search-stop button").first.tap()
+        expect(phone.locator("#reader-passage blockquote")).to_be_visible()
         phone.close()
         before_prompt = page.url
         page.click("#new")
@@ -239,10 +298,10 @@ def main():
         expect(page.locator("#new")).to_be_focused()
         page.locator("#case-menu summary").focus()
         page.keyboard.press("Enter")
-        expect(page.locator('#case-links [aria-current="page"]')).to_have_text("The chorizo star")
+        expect(page.locator("#case-links a")).to_have_text(["Timing search"])
         page.keyboard.press("Escape")
         expect(page.locator("#case-menu summary")).to_be_focused()
-        open_case(page, "metr")
+        open_fixture(page, "metr")
         expect(page.locator("h1")).to_contain_text("19%")
         expect(page.locator(".metric strong")).to_have_text(["5", "1", "1"])
         dates = page.locator("#evidence-timeline .timeline-stop")
@@ -281,7 +340,7 @@ def main():
         download.value.save_as(path)
         with connection(path) as db:
             assert counts(db, filters("estimate"))["origins"] == 1
-        open_case(page, "synthetic")
+        open_fixture(page, "synthetic")
         page.select_option("#claim", "latency")
         expect(page.locator("#headline")).to_contain_text("latency")
         page.select_option("#dependency", '["Study","s1"]')
@@ -300,7 +359,7 @@ def main():
         page.locator("#wording-board .quote-post:visible", has_text="@elsieyork").click()
         expect(page.locator("#wording-board mark:visible")).to_have_text(["19% slower", "in this test"])
         expect(page.locator(".metric strong")).to_have_text(["2", "1", "1"])
-        open_case(page, "star")
+        open_fixture(page, "star")
         expect(page.locator("#stats")).to_contain_text("10 copies")
         page.goto(f"http://127.0.0.1:{server.server_port}/?case={pending_case}")
         expect(page.locator("#live-map-title")).to_be_visible()
@@ -361,11 +420,12 @@ def main():
         expect(page.locator("#live-map-play")).to_be_disabled()
         page.locator("#reader-record summary").click()
         expect(page.locator("#reader-record")).to_contain_text("UTC")
-        open_case(page, "metr")
+        open_fixture(page, "metr")
         expect(page.locator("#prepared-reader #exclude")).to_be_visible()
         page.locator("#attribution-diagram summary").click()
         expect(page.locator("#network")).to_be_visible()
         # Exercise the empty news map in this test's disposable store.
+        (Path(tmp) / "star.rl").write_bytes(exported.read_bytes())
         with connection(Path(tmp) / "star.rl") as db:
             db.execute("MATCH (s:Source) DETACH DELETE s")
         page.goto(f"http://127.0.0.1:{server.server_port}/?case=star")
@@ -373,7 +433,7 @@ def main():
         expect(page.locator("#news-play")).to_be_disabled()
         page.goto(f"http://127.0.0.1:{server.server_port}/?case=metr&new=1")
         expect(page.locator("#live-query")).to_be_focused()
-        expect(page.locator("#news-timeline")).to_be_attached()
+        expect(page.locator("#news-timeline")).to_have_count(0)
         assert "case=metr" not in page.url
         assert not errors, errors
         check_live_launch(browser)

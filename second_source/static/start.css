@@ -1,0 +1,32 @@
+.start-page { background: #faf8f1; color: #26222a; }
+.start-page .bar, .start-page main { max-width: 1200px; }
+.start-page .bar { min-height: 78px; border-bottom: 1px solid #ccc6ba; }
+.start-page .brand { font-size: clamp(22px, 3vw, 30px); letter-spacing: -.055em; }
+.start-page main { padding-block: clamp(58px, 11vh, 132px); }
+.welcome { display: grid; grid-template-columns: 1.2fr .8fr; align-items: center; gap: 32px; min-height: 40vh; }
+.start-page h1, .example h2 { margin: 0; text-transform: none; font-family: Georgia, serif; font-weight: 500; }
+.start-page h1 { max-width: 13ch; font-size: clamp(42px, 6.5vw, 88px); line-height: 1.02; letter-spacing: -.054em; }
+.welcome p, .gallery-heading p { max-width: 42ch; color: #625c61; font-size: clamp(16px, 1.6vw, 20px); margin: 20px 0 28px; }
+.start-actions { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.start-actions a { font-weight: 650; }
+.start-page #new { border-radius: 6px; padding: 12px 18px; border: 1px solid #342630; background: #342630; color: white; }
+.start-page #new:hover { background: #573b50; }
+.paper-trail { display: block; width: 100%; height: auto; }
+.gallery-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-top: 40px; }
+.example { display: flex; flex-direction: column; padding: clamp(18px, 3vw, 32px); border-block: 1px solid #b9b4a8; background: #f0eee4; text-decoration: none; }
+.example:hover { background: #eae6dd; }
+.example h2 { display: flex; justify-content: space-between; gap: 8px; font-size: clamp(23px, 2.8vw, 35px); line-height: 1.13; letter-spacing: -.035em; }
+.example h2 span { font: 20px Inter, sans-serif; }
+.example p { color: #565059; margin: 16px 0 28px; }
+.example-timeline { margin-top: auto; }
+.example-range { display: flex; justify-content: space-between; font: 600 13px/1.5 system-ui, sans-serif; color: #565059; }
+.example-range small { font-weight: 400; text-align: center; }
+.example-axis { position: relative; height: 2px; margin: 10px 4px 16px; background: #beb8ad; }
+.example-axis i { position: absolute; top: 50%; transform: translate(-50%, -50%); width: 8px; height: 8px; border-radius: 50%; background: #704354; }
+.example-meta { font-size: 13px; font-weight: 650; }
+#case-links > p { margin: 10px; font-size: 14px; }
+@media (max-width: 690px) {
+  .welcome, .gallery-grid { grid-template-columns: 1fr; }
+  .paper-trail { width: min(300px, 80%); justify-self: end; }
+  .start-page .bar { flex-wrap: nowrap; }
+}

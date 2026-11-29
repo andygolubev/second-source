@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>{% if examples is defined %}Demo gallery · {% endif %}Second Source</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="/static/reader.css">
+    <link rel="stylesheet" href="/static/start.css">
+    <script src="/static/reader.js" defer></script>
+  </head>
+  <body class="start-page">
+    <a class="skip" href="#start">Skip to content</a>
+    <header class="bar">
+      <a class="brand" href="/"><img src="/static/images/source-mark.svg" width="32" height="27" alt="">Second Source</a>
+      {% include 'case-menu.html' %}
+    </header>
+    <main id="start">
+      {% if examples is defined %}
+      <section class="gallery-heading">
+        <h1>Demo gallery</h1>
+        <p>Pick a story and replay its published timeline. Each map opens with the sources and passages saved by Second Source.</p>
+        <button type="button" id="new" class="primary">+ New investigation</button>
+      </section>
+      <div class="gallery-grid">
+        {% for example in examples %}
+        <a class="example" href="/?case={{ example.id }}#live-map">
+          <h2>{{ example.title }} <span aria-hidden="true">↗</span></h2>
+          <p>{{ example.description }}</p>
+          {% if example.dates %}
+          <div class="example-timeline">
+            <div class="example-range"><span>{{ example.dates[0].strftime('%b %Y') }}</span>
+              <small>Page dates · may include updates</small>
+              {% if example.dates|length > 1 %}<span>{{ example.dates[-1].strftime('%b %Y') }}</span>{% endif %}</div>
+            <div class="example-axis" aria-hidden="true">{% for stop in example.stops %}<i style="left: {{ stop }}%"></i>{% endfor %}</div>
+          </div>
+          {% endif %}
+          <div class="example-meta">{{ example.pages }} source pages · {{ example.passages }} matched passages{% if example.links %} · {{ example.links }} linked references{% endif %}</div>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <section class="welcome">
+        <div>
+          <h1>Where did this claim come from?</h1>
+          <p>Paste a claim to find its sources and see what each one actually says.</p>
+          <div class="start-actions">
+            <button type="button" id="new" class="primary">+ New investigation</button>
+            <a href="/gallery">Demo gallery <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+        <img class="paper-trail" src="/static/images/paper-trail.webp" alt="" width="940" height="640">
+      </section>
+      {% endif %}
+    </main>
+    {% include 'research.html' %}
+  </body>
+</html>

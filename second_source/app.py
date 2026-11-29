@@ -3,8 +3,7 @@
 import io
 import os
 import re
-import tempfile
-import shutil
+from datetime import date
 from pathlib import Path
 
 from flask import Flask, abort, jsonify, redirect, render_template, request, send_file
@@ -12,50 +11,93 @@ from .news import NEWS_CASES, news_view
 from .graph import ROOT, LOCK, SEEDS, connection, view, catalog, dependents, rows, query
 
 
-def create_app(directory=None, live=False):
+GALLERY = {
+    "gallery-olympic-beds": (
+        "The Olympic cardboard bed rumor",
+        "Follow the claim from Tokyo to Paris. Compare why organizers chose cardboard with what athletes actually showed on camera.",
+    ),
+    "gallery-apophis": (
+        "How Apophis came off the risk list",
+        "Read the changing odds for Apophis. Which encounter were astronomers talking about each time they revised the risk?",
+    ),
+}
+# Earlier snapshots still open from bookmarks and existing downloads.
+GALLERY_CASES = GALLERY.keys() | {"gallery-fda", "gallery-parker"}
+
+
+def create_app(directory=None, live=False, *, reference_fixtures=None):
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = 8192
     data = Path(directory or os.environ.get("SECOND_SOURCE_DATA", ROOT / "data"))
     data.mkdir(parents=True, exist_ok=True)
-    for name in (*SEEDS, *NEWS_CASES):
-        target = data / (name + ".rl")
-        if not target.exists():
-            with tempfile.TemporaryDirectory(dir=data) as tmp:
-                staged = Path(tmp) / target.name
-                shutil.copyfile(ROOT / "fixtures" / target.name, staged)
-                os.replace(staged, target)
-
+    if reference_fixtures is None:
+        reference_fixtures = os.environ.get("SECOND_SOURCE_REFERENCE_FIXTURES") == "1"
+    news_cases = NEWS_CASES if reference_fixtures else ()
+    evidence_cases = SEEDS if reference_fixtures else ()
     live_pattern = re.compile(r"live-[0-9a-f]{32}")
 
     def store(case, *, include_news=False):
-        prepared = (*SEEDS, *NEWS_CASES) if include_news else SEEDS
-        if not isinstance(case, str) or (case not in prepared and not live_pattern.fullmatch(case)):
+        prepared = (*evidence_cases, *news_cases) if include_news else evidence_cases
+        if not isinstance(case, str):
             abort(404)
-        p = data / (case + ".rl")
-        if not p.is_file():
+        if case in GALLERY_CASES:
+            path = ROOT / "fixtures" / "gallery" / (case + ".rl")
+        elif case in prepared:
+            path = data / (case + ".rl")
+            if not path.is_file():
+                path = ROOT / "fixtures" / (case + ".rl")
+        elif live_pattern.fullmatch(case):
+            path = data / (case + ".rl")
+        else:
             abort(404)
-        return p
+        if not path.is_file():
+            abort(404)
+        return path
 
     def map_data(case):
-        if case not in NEWS_CASES:
+        if case not in news_cases:
             abort(404)
         with connection(store(case, include_news=True), read_only=True) as db:
             return news_view(db)
 
     @app.get("/")
     def index():
-        case = request.args.get("case", "elmo")
-        if case == "metr" and request.args.get("new") == "1":
+        case = request.args.get("case")
+        if request.args.get("new") == "1" and case:
             return redirect("/?new=1")
-        if case in NEWS_CASES:
+        if not case:
+            return render_template("start.html", live_enabled=live)
+        if case in news_cases:
             return render_template("news.html", case=case, source_map=map_data(case), live_enabled=live)
-        return render_template("index.html", live_reader=bool(live_pattern.fullmatch(case)), live_enabled=live)
+        saved = live_pattern.fullmatch(case) and (data / (case + ".rl")).is_file()
+        if not saved and case not in GALLERY_CASES and case not in evidence_cases:
+            return redirect("/")
+        return render_template(
+            "index.html", live_reader=bool(saved) or case in GALLERY_CASES,
+            gallery_example=case in GALLERY_CASES, live_enabled=live,
+        )
+
+    @app.get("/gallery")
+    def gallery():
+        examples = []
+        for case, (title, description) in GALLERY.items():
+            with connection(store(case), read_only=True) as db:
+                claim = catalog(db, "Claim")[0]
+                stats = rows(db, query("gallery_sources"), claim=claim["id"])[0]
+            days = sorted({date.fromisoformat(day[:10]) for day in stats["dates"] if day})
+            span = (days[-1] - days[0]).days if days else 0
+            examples.append({
+                "id": case, "title": title, "description": description,
+                "pages": stats["pages"], "passages": stats["passages"], "links": stats["links"],
+                "dates": days, "stops": [(d - days[0]).days * 100 / (span or 1) for d in days],
+            })
+        return render_template("start.html", examples=examples, live_enabled=live)
 
     @app.get("/api/cases")
     def cases():
         entries = []
-        for p in sorted(data.glob("*.rl")):
-            if p.stem not in (*SEEDS, *NEWS_CASES) and not live_pattern.fullmatch(p.stem):
+        for p in sorted(data.glob("live-*.rl")):
+            if not live_pattern.fullmatch(p.stem):
                 continue
             with connection(store(p.stem, include_news=True), read_only=True) as db:
                 entries.append(dict(catalog(db, "Investigation")[0], id=p.stem))
@@ -63,9 +105,9 @@ def create_app(directory=None, live=False):
 
     @app.get("/api/<case>/view")
     def investigate(case):
-        if case in NEWS_CASES:
+        if case in news_cases:
             return jsonify(map_data(case))
-        with connection(store(case)) as db:
+        with connection(store(case), read_only=True) as db:
             claims = catalog(db, "Claim")
             claim = request.args.get("claim") or (
                 "timing"
@@ -88,7 +130,7 @@ def create_app(directory=None, live=False):
         label = request.args.get("label", "Study")
         if label not in ("Study", "Origin"):
             abort(400)
-        with connection(store(case)) as db:
+        with connection(store(case), read_only=True) as db:
             return jsonify(dependents(db, label, request.args.get("target", "")))
 
     @app.get("/api/<case>/search")
@@ -96,7 +138,7 @@ def create_app(directory=None, live=False):
         term = request.args.get("q", "").strip()
         if not 0 < len(term) <= 200:
             abort(400)
-        with connection(store(case)) as db:
+        with connection(store(case), read_only=True) as db:
             return jsonify(rows(db, query("search"), query=term))
 
     @app.get("/api/<case>/export")

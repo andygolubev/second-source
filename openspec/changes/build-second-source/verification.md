@@ -75,3 +75,37 @@ Run `python3 scripts/check_live_claim.py fda`, `dart` or `wrong-target` against 
 The original November 28 run recorded one search call, one planner call, zero page reads and zero assessment calls. It stopped during source selection. The original response body and shortlist size were not retained. The same saved case ran again through the live API within its existing budgets. Five eligible results yielded two pages (CBS News and PopTV Culture), six matched passages and four cited passages. The qualified finding distinguished the November 12 resignation from the November 23 reinstatement. Both dates were independently checked against the [NVIDIA transition announcement](https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-CEO-Transition/default.aspx) and [board reinstatement announcement](https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Board-Reinstates-Jensen-Huang-as-President-CEO-and-Board-Director/).
 
 The live browser check opened all four cited passages and showed both runs in Search history. The repeatable suite distinguishes an empty search, an interrupted selection and a malformed first selection that recovers within budget. `make verify` passed 27 tests and the engine checks.
+
+## Blank home and demo gallery, November 29, 2026
+
+Archived 18 saved investigations and five prepared copies from the native workspace, restarted the live server and verified an empty saved catalog. Visiting home, opening the new-investigation dialog, reading the gallery and inspecting its citations on desktop and mobile created zero active cases. Retired case URLs returned to home. Each gallery export reopened as a live Relate store with its original search, page-read, assessment and planner invocation records. The new Parker Solar Probe example was generated through the live API with real providers. The FDA example used the original live export.
+
+The browser regression reran a gallery claim against a test provider transport, reached a separate saved investigation, then returned home and opened an empty prompt. The native reset regression preserved archived bytes and unrelated files and refused to move stores held by the server. `make verify` passed 29 tests and the Relate checks. The browser walkthrough and strict OpenSpec validation passed.
+
+## Multi-year demo gallery, November 29, 2026
+
+Generated the featured examples through the live research endpoint with Tavily and Nebius in isolated workspaces. Exported each through its download endpoint. Relate returned five distinct pages and 15 matched passages for each snapshot across three saved calls. The Olympic case spans Tokyo and Paris with five publishers, two explicit links in passages and one undated page. One intermediate planner decision failed validation after three pages had been saved. The subsequent finding cited nine passages. The Apophis case includes the three contemporary 2004, 2013 and 2021 bulletins as well as later coverage. [Source and run inventory](../../../fixtures/gallery/README.md)
+
+The native acceptance suite verified offline gallery totals against the source maps and reopened both downloads. The browser walkthrough exercised Apophis replay on desktop, opened an Olympic citation on a phone-sized screen, and reran a gallery question into a separate case using the test transport. The restarted native server served both snapshots with an empty saved-investigation menu.
+
+## Public-statement tracing, November 29, 2026
+
+Reopened the reported live Intel case. It had five shortlisted URLs, one admitted X edition, three assessed passages, and two citations into that edition. No other reporting document was hidden from the map. A separate real search through the unmodified research endpoint also stopped after TheStreet. Its wording varied. The stored original specifically asserted independent corroboration.
+
+On the fixed native server, the browser first opened the corrected one-document finding, then used **Find more evidence** on the original investigation. The follow-up attempted the original and read the archive. Its saved result has three map cards, two cited documents, one credited reporting source and one distinct statement verified via archive. Clicking through from TheStreet reached the archive quote and its original timestamp. Downloading and reopening the Relate file reproduced the finding and the archive relationship.
+
+The archive records August 7, 2025 at 7:39 a.m. EDT and identifies the original permalink. One extraction format omitted the contents of its time field. The reader checked the labeled publication row on the same public archive page. Direct Truth Social and Reuters extraction were unavailable. Investing.com yielded a Reuters wire dateline. A separate live search for the firing claim was inconclusive. [Archive record](https://www.trumpstruth.org/statuses/32396) · [Wire republication](https://www.investing.com/news/stock-market-news/trump-calls-on-intel-ceo-to-resign-4176539)
+
+`make verify` passed 36 tests, including seven statement-tracing regressions, plus the persistent Relate experiment. The browser suite, strict OpenSpec validation and a browser download/reopen of the repaired case passed. To repeat the saved-case check without API calls, run `python3 scripts/check_live_claim.py intel-statement --case live-cb47df188775464c8297dcf423e16d6d` on the original development machine. On a clean checkout, omit `--case` for a new bounded provider run.
+
+## Open-web discovery, November 29, 2026
+
+Three isolated investigations used real Tavily Search and Extract and Nebius assessments. Search rankings and extracts can change.
+
+| Normal entry point | Observed result |
+| --- | --- |
+| Browser, New Horizons and Pluto | A general web search returned NASA’s mission page. The reader stopped after one page, cited three passages from that document, and opened the flyby passage from the finding. [NASA mission record](https://science.nasa.gov/mission/new-horizons/) |
+| Research API, Trump’s call for the Intel CEO to resign | ABC News ranked ninth in the initial ten web results. The finding cited two passages from that article and counted one reporting source. This run did not verify the original post. [ABC News report](https://abcnews.com/Business/trump-calls-intel-ceo-resign/story?id=124452763) |
+| Research API, CERN’s 2012 particle announcement | The direct press release returned insufficient text. The map showed that failed read and an assessed archived copy. The finding cited only the archived release. [Archived press release](https://web.archive.org/web/20171121031500/http://press.cern/press-releases/2012/07/cern-experiments-observe-particle-consistent-long-sought-higgs-boson) |
+
+`make verify` passed 40 tests and the Relate persistence checks. The offline browser walkthrough followed a report’s citation to a second website and navigated back to the exact citing passage. Tests exercised a search yielding only social posts, a reader’s new question with an outstanding social attribution, reuse of a saved citation after the search budget was spent, and the lifetime five-page ceiling. Strict OpenSpec validation passed.

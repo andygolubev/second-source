@@ -4,14 +4,12 @@ import json
 import os
 import re
 import textwrap
-import unicodedata
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 
-def norm(text):
-    return " ".join(unicodedata.normalize("NFKC", text).split())
+from .provenance import clean_excerpt, dismissal_gap, norm
 
 
 def excerpt_choices(text, question):
@@ -19,10 +17,18 @@ def excerpt_choices(text, question):
     blocks = re.split(
         r"\n\s*\n|(?<=[.!?])\s+(?=[A-Z0-9\[])|\n(?=[#*|])", text[:350_000]
     )
+    # Preserve contiguous attribution and the quotation in a short post. Sentence
+    # fragments are still available when a long paragraph contains several claims.
+    paragraphs = [clean_excerpt(norm(p)) for p in re.split(r"\n\s*\n", text[:350_000])]
+    contextual = [
+        p for p in paragraphs if len(p) <= 395 and re.search(r'[,：:]\s*["“]', p)
+    ]
     excerpts = dict.fromkeys(
         piece
-        for block in blocks
-        for piece in textwrap.wrap(norm(block), width=395, break_on_hyphens=False)
+        for block in [*contextual, *blocks]
+        for piece in textwrap.wrap(
+            clean_excerpt(norm(block)), width=395, break_on_hyphens=False
+        )
         if len(piece) >= 12
     )
     terms = set(re.findall(r"[\w-]{3,}", question.casefold())) - {
@@ -61,11 +67,29 @@ class Finding(BaseModel):
     scope: str = Field(min_length=1, max_length=400)
 
 
+class Quotation(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    speaker: str = Field(min_length=1, max_length=90)
+    words: str = Field(min_length=12, max_length=230)
+
+
 class Assessment(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     role: Literal["formal_record", "firsthand", "announcement", "coverage", "unclear"]
     findings: list[Finding] = Field(max_length=3)
     followup_query: str = Field(max_length=300)
+    quotation: Quotation | None = None
+
+    @field_validator("quotation", mode="before")
+    @classmethod
+    def usable_quotation(cls, value):
+        if value is None:
+            return None
+        try:
+            return Quotation.model_validate(value)
+        except ValidationError:
+            # An unusable optional attribution cannot invalidate grounded excerpt IDs.
+            return None
 
 
 def judge_model():
@@ -87,7 +111,12 @@ def assess(excerpts, doc, question, key, send):
         "Identify source role from the page itself. formal_record means the actual decision, official labeling or "
         "regulatory review. An agency news release is an announcement. If a more authoritative record is missing, "
         "give a short neutral followup_query naming that record and the actual product, agency or experiment. "
-        "Otherwise use an empty string. Return one JSON object following this schema: "
+        "For a relayed public statement, quotation contains the actual speaker (full name where present) "
+        "and their strongest exact quoted words, including the operative verb. Choose the contextual excerpt "
+        "with speaker, target and demand in preference to a trailing sentence. A reporter quoting another "
+        "platform is coverage. A demand for an action does not establish that it happened. "
+        "Use null for quotation when there is no attributed public statement. "
+        "When no follow-up is needed use an empty followup_query. Return one JSON object following this schema: "
         + json.dumps(Assessment.model_json_schema())
     )
     response = send(
@@ -126,6 +155,15 @@ def assess(excerpts, doc, question, key, send):
             and item.excerpt not in seen
             and item.reason.strip()
         ):
+            if item.verdict != "insufficient" and dismissal_gap(
+                question, excerpts[item.excerpt], item.verdict
+            ):
+                item = item.model_copy(
+                    update=dict(
+                        verdict="insufficient",
+                        reason="This passage does not establish a completed dismissal.",
+                    )
+                )
             findings.append((item, excerpts[item.excerpt]))
             seen.add(item.excerpt)
     if answer.findings and not findings:

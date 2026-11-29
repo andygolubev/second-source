@@ -169,6 +169,7 @@ body:not(.live-reader) .bar .investigation-nav {
 #search-stop button { margin-left: 8px; border: 0; background: transparent; padding: 2px; color: var(--berry); font-size: inherit; text-decoration: underline; }
 .paper-verification { display: block; margin-top: 6px; }
 #live-research,
+#reader-citations button,
 #reader-passage button,
 .back-to-pages {
   border: 0;
@@ -183,6 +184,7 @@ body:not(.live-reader) .bar .investigation-nav {
   text-underline-offset: 3px;
 }
 #live-research:hover,
+#reader-citations button:hover,
 #reader-passage button:hover {
   color: var(--ink);
 }
@@ -420,6 +422,7 @@ body:not(.live-reader) .bar .investigation-nav {
   gap: 3px;
   margin-bottom: 8px;
 }
+#reader-citations button { justify-self: start; }
 .back-to-pages {
   display: none;
 }

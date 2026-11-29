@@ -17,7 +17,7 @@ function renderLiveMap(investigation) {
     if (!hits.has(hit.document)) hits.set(hit.document, []);
     hits.get(hit.document).push(hit);
   }
-  const documents = new Map(investigation.passages.map(({ source }) => [source.id, source]));
+  const documents = new Map([...investigation.passages, ...investigation.candidates].map(({ source }) => [source.id, source]));
   for (const { doc } of investigation.leads) documents.set(doc.id, doc);
   const pages = [...documents.values()];
   const passages = new Map(
@@ -42,18 +42,34 @@ function renderLiveMap(investigation) {
   const number = (n, word) => n + " " + word + (n === 1 ? "" : "s");
   const total = $("live-totals");
   total.replaceChildren(
-    el("strong", number(investigation.leads.length, "search result") + " on map"),
+    el("strong", number(investigation.leads.length, "source page") + " on map"),
     ...(pages.length > investigation.leads.length ?
       [el("span", number(pages.length - investigation.leads.length, "prior source"))] : []),
     el("span", number(map.matches.length, "matching passage")),
   );
+  const traces = map.statement_traces;
+  const citedOrder = investigation.runs[0]?.passages || [];
+  const priority = (p) => {
+    const index = citedOrder.indexOf(p.passage.id);
+    return index < 0 ? Infinity : index;
+  };
+  for (const items of matches.values()) items.sort((a, b) => priority(a) - priority(b));
+  if (map.reporting_groups.length) total.append(el("span", number(map.reporting_groups.length, "reporting source")));
   const origins = investigation.after.origins;
   $("live-origin").textContent = origins
     ? number(origins, "verified origin") +
       (origins === 1 ? " supports" : " support") +
       " this claim."
     : "No verified origin found in this investigation.";
-  $("live-finding").dataset.verified = String(origins > 0);
+  const {statements, direct} = map.statement_counts;
+  if (statements) {
+    const how = direct === 0 ? " through an archive" : direct === statements ? " directly" : " in retrieved records";
+    $("live-origin").textContent = number(statements, "original statement") + " verified" + how + "." +
+      (origins ? " " + number(origins, "verified measurement origin") + "." : "");
+  } else if (traces.length && !origins) {
+    $("live-origin").textContent += " Original post attribution is unresolved.";
+  }
+  $("live-finding").dataset.verified = String(origins > 0 || statements > 0);
   const countLine = (counts) => number(counts.documents, "traced reporting document") + " · " +
     number(counts.measurements, "distinct measurement");
   $("live-counts").textContent = countLine(investigation.after);
@@ -74,7 +90,7 @@ function renderLiveMap(investigation) {
     return verdictLabels[p.verdict] || (p.assessment_error ? "Assessment unavailable" : "Earlier search · unassessed");
   }
   const checkSaved = $("assess-saved");
-  checkSaved.hidden = !state.live || !investigation.candidates.some(({passage}) => !passage.verdict && !passage.assessment_error);
+  checkSaved.hidden = document.body.dataset.gallery === "true" || !state.live || !investigation.candidates.some(({passage}) => !passage.verdict && !passage.assessment_error);
   $("saved-assessment-status").textContent = "";
   checkSaved.onclick = async () => {
     checkSaved.disabled = true;
@@ -104,6 +120,8 @@ function renderLiveMap(investigation) {
     const explanation = !verdict && run.stop_kind === "enough"
       ? "This earlier search saved quotations without an automatic claim assessment." : run.stop_reason;
     stop.append(el("strong", heading), document.createTextNode(" · " + explanation));
+    if (run.cited_documents) stop.append(el("small", " " + number(run.cited_documents, "cited document") +
+      " · " + number(run.reporting_sources.length, "cited reporting source")));
     for (const [i, id] of run.passages.entries()) {
       const passage = passages.get(id);
       const doc = pages.find((d) => d.id === passage?.document);
@@ -119,7 +137,7 @@ function renderLiveMap(investigation) {
       const summary = run.stop_kind === "error" ? "Search interrupted" : run.status;
       row.append(el("strong", summary), el("span", run.question));
       if (Number.isInteger(run.shortlisted)) {
-        row.append(el("p", number(run.shortlisted, "eligible search result") + " · " +
+        row.append(el("p", number(run.shortlisted, "candidate source") + " · " +
           number(run.opened, "page") + " selected to read"));
       }
       if (run.stop_reason) row.append(el("p", run.stop_reason));
@@ -163,7 +181,7 @@ function renderLiveMap(investigation) {
       (index + 1) +
       " of " +
       matches.get(page.id).length;
-    const quote = el("blockquote", "“" + p.text + "”");
+    const quote = el("blockquote", "“" + (p.context_before ? p.context_before + " " : "") + p.text + "”");
     const attribution = el("div");
     attribution.className = "attribution";
     const status = el(
@@ -181,6 +199,21 @@ function renderLiveMap(investigation) {
     } else if (p.why) attribution.append(el("p", p.why));
     const content = $("reader-passage");
     content.replaceChildren(quote, attribution);
+    for (const trace of traces.filter((t) => t.passage === p.id || t.evidence_passage === p.id)) {
+      const section = el("div");
+      section.className = "passage-links";
+      section.append(el("strong", trace.speaker + " · " + trace.platform));
+      if (trace.post) {
+        section.append(el("p", (trace.method === "archive" ? "Archived statement · " : "Directly verified post · ") + trace.timestamp));
+        section.append(sourceLink(trace.url, "Original post ↗"));
+        if (trace.evidence_passage !== p.id) section.append(button("Inspect the " +
+          (trace.method === "archive" ? "archive" : "original") + " passage", () => openLivePassage(trace.evidence_passage)));
+      } else {
+        section.append(el("p", "The page attributes this quote to the speaker. The original post remains unverified."));
+        if (trace.original_url) section.append(sourceLink(trace.original_url, "Attributed original ↗"));
+      }
+      content.append(section);
+    }
     if (!candidate) {
       const records = evidence.get(p.id) || [];
       const supporting = el("div");
@@ -222,8 +255,11 @@ function renderLiveMap(investigation) {
       const linked = el("div");
       linked.className = "passage-links";
       linked.append(el("strong", "Links in these words"));
-      for (const link of links)
+      for (const link of links) {
         linked.append(sourceLink(link.url, (link.label || link.url) + " ↗"));
+        const target = pages.find((doc) => doc.url === link.url || doc.canonical === link.url);
+        if (target) linked.append(button("View " + publisher(target) + " on the map", () => openDocument(target)));
+      }
       content.append(linked);
     }
   }
@@ -233,7 +269,8 @@ function renderLiveMap(investigation) {
     lastReading.page = doc.id;
     for (const [id, btn] of pageButtons)
       btn.setAttribute("aria-pressed", String(id === doc.id));
-    $("reader-outlet").textContent = publisher(doc);
+    $("reader-outlet").textContent = doc.reporter && doc.reporter !== publisher(doc) ?
+      doc.reporter + " · " + publisher(doc) : publisher(doc);
     $("reader-link").href = doc.url;
     $("reader-link").setAttribute(
       "aria-label",
@@ -276,9 +313,13 @@ function renderLiveMap(investigation) {
     $("reader-record").open = false;
     const metadata = $("reader-metadata");
     metadata.replaceChildren(el("strong", doc.title));
+    const citations = $("reader-citations");
+    citations.replaceChildren();
+    const shownCitations = new Set();
     if (published(doc)) metadata.append(el("p",
       (doc.date || doc.published_at ? "Published · " : "Estimated publication or update date · ") + published(doc)
     ));
+    if (doc.wire_credit) metadata.append(el("p", "Reporting credit · " + doc.wire_credit));
     if (doc.status && excerpts.length) metadata.append(el("p", doc.status));
     if (
       doc.content_group &&
@@ -302,10 +343,16 @@ function renderLiveMap(investigation) {
       metadata.append(
         el(
           "p",
-          "Found in web search" + found + " for “" + hit.question.trim() + "”.",
+          (hit.referrer ? "Linked from " + new URL(hit.referrer).hostname : "Found in web search") +
+            found + " for “" + hit.question.trim() + "”.",
         ),
       );
+      if (passages.has(hit.citing_passage) && !shownCitations.has(hit.citing_passage)) {
+        shownCitations.add(hit.citing_passage);
+        citations.append(button("Cited by " + new URL(hit.referrer).hostname + " · Read passage", () => openLivePassage(hit.citing_passage)));
+      }
     }
+    citations.hidden = !shownCitations.size;
     if (scroll && matchMedia("(max-width: 680px)").matches) {
       reader.focus({ preventScroll: true });
       reader.scrollIntoView({ block: "start" });
@@ -325,6 +372,7 @@ function renderLiveMap(investigation) {
       el("small", number(matches.get(doc.id).length, "passage")),
     );
     const excerpts = matches.get(doc.id);
+    if (doc.wire_credit) meta.append(el("small", "Reporting by " + doc.reporter));
     const traced = excerpts.filter(({ passage }) => evidence.get(passage.id)?.some((row) => row.origin)).length;
     const labels = [...new Set(excerpts.filter((m) => m.candidate).map(({passage}) => findingLabel(passage)))];
     if (traced) labels.push(traced + " traced to evidence");
@@ -360,21 +408,25 @@ function renderLiveMap(investigation) {
     onSelect: (i) => {
       if (i < 0) return;
       const preferred = initial && (pages.find((d) => d.id === lastReading.page) ||
+        pages.find((d) => d.id === passages.get(citedOrder[0])?.document) ||
         orderedPages.find((d) => matches.get(d.id).length));
       initial = false;
       showPage(preferred || steps[i].items[0]);
     },
   });
-  openLivePassage = (id) => {
-    const doc = pages.find((d) => matches.get(d.id).some(({ passage }) => passage.id === id));
-    if (!doc) return false;
+  function openDocument(doc, passageId) {
     controls.stop();
     const i = steps.findIndex((step) => step.items.includes(doc));
     if (i > controls.index) controls.select(i);
-    lastReading.passage = id;
+    lastReading.passage = passageId;
     showPage(doc);
     reader.focus();
     reader.scrollIntoView({ block: "nearest" });
+  }
+  openLivePassage = (id) => {
+    const doc = pages.find((d) => matches.get(d.id).some(({ passage }) => passage.id === id));
+    if (!doc) return false;
+    openDocument(doc, id);
     return true;
   };
   closeLiveMap = () => controls.stop();

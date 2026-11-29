@@ -1,6 +1,7 @@
 """Bounded discovery and source-grounded assessment of live claims."""
 
 import hashlib
+import ipaddress
 import json
 import os
 import re
@@ -30,12 +31,20 @@ from .graph import (
     node,
     passage,
     query,
+    research_findings,
     rows,
     transaction,
 )
 from .planner import decide
+from .provenance import (
+    PLATFORMS, ArchiveTable, attribution, original_link, passage_rank, permalink, post_date, post_proof,
+    reporting_credit, search_terms, terms,
+)
 
 BUSY = Lock()
+SEARCH_CANDIDATES = 10
+SOCIAL_DOMAINS = ("x.com", "twitter.com", "truthsocial.com", "bsky.app", "facebook.com",
+                  "instagram.com", "threads.net", "threads.com", "tiktok.com", "reddit.com")
 
 
 class ResearchError(Exception):
@@ -175,9 +184,16 @@ def consume(db, kind, maximum):
 
 
 def matched_links(quote, page_url):
-    """Read explicit Markdown links in the verified quote without fetching their targets."""
+    """Find literal URLs and Markdown links within an assessed passage."""
     links = {}
-    for label, target in re.findall(r"(?<!!)\[([^\]\n]{1,250})\]\(([^\s()]+)\)", quote):
+    markup = re.compile(r"(!?)\[([^\]\n]{0,250})\]\(([^\s()]+)\)")
+    targets = [(url, label) for image, label, url in markup.findall(quote) if not image]
+    for url in re.findall(r"""https?://[^\s<>"'\[\]]+""", markup.sub(" ", quote)):
+        url = url.rstrip(".,;:!?“”’")
+        while url.endswith(")") and url.count(")") > url.count("("):
+            url = url[:-1]
+        targets.append((url, url))
+    for target, label in targets:
         if target.startswith("#"):
             continue
         try:
@@ -185,8 +201,134 @@ def matched_links(quote, page_url):
         except ValueError:
             continue
         if url and url != urlkey(page_url):
-            links[url] = label
+            links.setdefault(url, label)
     return links
+
+
+def record_provenance(db, doc, claim, question, passages, raw="", proposed=None):
+    reporter, credit = reporting_credit(doc, raw)
+    node(db, "Publisher", dict(id=reporter, title=reporter))
+    edge(db, "Document", doc["id"], "REPORTED_BY", "Publisher", reporter)
+    node(
+        db,
+        "Document",
+        dict(id=doc["id"], reporter=reporter, wire_credit=credit, provenance_version=1),
+    )
+    if not passages:
+        return
+    words = proposed.words if proposed else ""
+    ordered = sorted(
+        passages, key=lambda p: passage_rank(p["text"], question, words), reverse=True
+    )
+    context = raw or " ".join([doc["title"], *(p["text"] for p in ordered)])
+    for p in ordered:
+        lead = attribution(p["text"], context, proposed)
+        if lead:
+            lid = identity(
+                claim,
+                lead["platform"],
+                lead["speaker"].casefold(),
+                lead["words"].casefold(),
+            )
+            urls = [
+                url
+                for url in matched_links(p["text"], doc["url"])
+                if permalink(url)
+                and urlsplit(url).hostname in PLATFORMS[lead["platform"]]
+            ]
+            node(
+                db,
+                "PostLead",
+                dict(id=lid, **lead, original_url=urls[0] if len(urls) == 1 else ""),
+            )
+            edge(db, "Passage", p["id"], "SEEKS_POST", "PostLead", lid)
+            break
+    if not raw:
+        return
+    leads = rows(db, query("post_leads"), claim=claim)
+    # A search can discover the archive or original before any reporting edition.
+    key = permalink(original_link(raw) or doc["url"])
+    if key and proposed and not leads:
+        platform = next(
+            (
+                name
+                for name, domains in PLATFORMS.items()
+                if urlsplit(key).hostname in domains
+            ),
+            "",
+        )
+        if platform:
+            candidate = dict(
+                platform=platform,
+                speaker=proposed.speaker,
+                words=proposed.words.strip(' “"”.,'),
+            )
+            proof = post_proof(
+                doc, raw, candidate, [p["text"] for p in ordered], question
+            )
+            if proof:
+                lid = identity(
+                    claim,
+                    platform,
+                    candidate["speaker"].casefold(),
+                    candidate["words"].casefold(),
+                )
+                pid = next(p["id"] for p in ordered if p["text"] == proof["quote"])
+                node(db, "PostLead", dict(id=lid, **candidate))
+                edge(db, "Passage", pid, "SEEKS_POST", "PostLead", lid)
+                leads = [dict(id=lid, **candidate)]
+    for lead in leads:
+        linked_url = original_link(raw)
+        if (
+            linked_url
+            and urlsplit(permalink(linked_url)).hostname in PLATFORMS[lead["platform"]]
+            and any(lead["words"].casefold() in p["text"].casefold() for p in ordered)
+        ):
+            # A labeled URL is a discovery lead even if the archive omitted its timestamp.
+            node(db, "PostLead", dict(id=lead["id"], original_url=linked_url))
+        proof = post_proof(doc, raw, lead, [p["text"] for p in ordered], question)
+        if proof:
+            pid = next(p["id"] for p in ordered if p["text"] == proof["quote"])
+            node(db, "PublicPost", dict(id=proof["key"], url=proof["url"]))
+            edge(db, "PostLead", lead["id"], "RESOLVED_TO", "PublicPost", proof["key"])
+            db.execute(
+                "MATCH (p:Passage {id:$pid}), (s:PublicPost {id:$key}) "
+                "MERGE (p)-[r:RECORDS_POST]->(s) SET r.method=$method, r.timestamp=$timestamp",
+                dict(
+                    pid=pid,
+                    key=proof["key"],
+                    method=proof["method"],
+                    timestamp=proof["timestamp"],
+                ),
+            )
+
+
+def archive_metadata(url, original):
+    # This provider sometimes drops the contents of <time> from extracted tables.
+    # Only a public archive in our platform directory may receive this keyless GET.
+    parts = urlsplit(url)
+    if (
+        parts.scheme != "https"
+        or parts.netloc.lower().removeprefix("www.") != "trumpstruth.org"
+    ):
+        return ""
+    try:
+        req = Request(
+            url, headers={"User-Agent": "SecondSource/1.0", "Accept": "text/html"}
+        )
+        with build_opener(NoRedirect).open(
+            req, timeout=limit("RESEARCH_TIMEOUT", 10, 15)
+        ) as response:
+            html = response.read(512_001)
+        if len(html) > 512_000:
+            return ""
+        table = ArchiveTable()
+        table.feed(html.decode("utf-8", errors="replace"))
+        if permalink(table.metadata.get("original url", "")) != permalink(original):
+            return ""
+        return table.metadata.get("original post date", "")
+    except (OSError, ValueError):
+        return ""
 
 
 def read_page(path, doc, claim, question, credentials, activity, send, model_limit):
@@ -212,6 +354,16 @@ def read_page(path, doc, claim, question, credentials, activity, send, model_lim
     if not isinstance(raw, str) or len(norm(raw)) < 40:
         raise ResearchError("Unresolved · insufficient page text")
     activity.finish("Page text retrieved")
+    original = original_link(raw)
+    if original and not post_date(raw) and urlsplit(doc["url"]).netloc.lower().removeprefix("www.") == "trumpstruth.org":
+        activity.start("Archive", "Checking the original publication time", doc["url"])
+        with connection(path) as db:
+            consume(db, "archive metadata", limit("RESEARCH_PAGES", 5, 5))
+        stamp = archive_metadata(doc["url"], original)
+        if stamp:
+            raw += f"\n| Original Post Date | {stamp} |"
+        activity.finish("Publication time confirmed" if stamp else "Publication time unavailable",
+                        state="done" if stamp else "unresolved")
     activity.start("Nebius", "Assessing the evidence", source)
     with connection(path) as db:
         consume(db, "model", model_limit)
@@ -230,6 +382,7 @@ def read_page(path, doc, claim, question, credentials, activity, send, model_lim
             "Document",
             dict(id=docid, content_group=identity(norm(raw))),
         )
+        saved = []
         for c, quote in findings:
             p = dict(
                 id=identity(claim, docid, norm(quote)),
@@ -246,6 +399,7 @@ def read_page(path, doc, claim, question, credentials, activity, send, model_lim
                 fingerprint=identity(norm(quote)),
                 status="Automatically assessed",
             )
+            saved.append(p)
             passage(db, p, doc["publisher"], verified=False)
             for url, label in matched_links(quote, doc["url"]).items():
                 target = identity("WebReference", url)
@@ -255,6 +409,7 @@ def read_page(path, doc, claim, question, credentials, activity, send, model_lim
                     "MERGE (p)-[l:LINKS_TO]->(u) SET l.label=$label",
                     {"passage": p["id"], "target": target, "label": label},
                 )
+        record_provenance(db, doc, claim, question, saved, raw, assessment.quotation)
         node(
             db,
             "Lead",
@@ -272,6 +427,8 @@ def shortlist_pages(db, claim, results):
         canonical = urlkey(doc.get("canonical"))
         if canonical and urlsplit(canonical).netloc == urlsplit(url).netloc:
             known[canonical] = doc
+        if key := permalink(url):
+            known[key] = doc
     completed = {
         r["document"]
         for r in rows(
@@ -291,7 +448,7 @@ def shortlist_pages(db, claim, results):
             if canonical and urlsplit(url).netloc == urlsplit(canonical).netloc
             else url
         )
-        doc = known.get(url) or known.get(edition)
+        doc = known.get(url) or known.get(edition) or known.get(permalink(edition))
         if not doc:
             doc = dict(
                 id=identity(edition),
@@ -300,6 +457,8 @@ def shortlist_pages(db, claim, results):
                 title=str(item.get("title") or url)[:400],
             )
         known[url] = known[edition] = doc
+        if key := permalink(edition):
+            known[key] = doc
         if doc["id"] in completed:
             continue
         if canonical:
@@ -313,6 +472,50 @@ def shortlist_pages(db, claim, results):
         )
         page["urls"][item["url"]] = canonical
     return {f"S{i}": page for i, page in enumerate(pages.values(), 1)}
+
+
+def public_web_link(url):
+    """Only ordinary public HTTP(S) links qualify for a provider page read."""
+    address = urlkey(url)
+    if not address:
+        return False
+    parsed = urlsplit(address)
+    host = parsed.hostname.rstrip(".")
+    try:
+        if parsed.port not in (None, 80, 443):
+            return False
+    except ValueError:
+        return False
+    try:
+        ip = ipaddress.ip_address(host)
+        return ip.is_global and not ip.is_multicast
+    except ValueError:
+        return ("." in host and re.fullmatch(r"[a-z0-9.-]+", host) is not None
+                and host.rsplit(".", 1)[-1].isalpha()
+                and not host.endswith((".localhost", ".local", ".internal", ".onion")))
+
+
+def add_cited_pages(db, claim, pool, attempted):
+    """Offer links in assessed passages to the same planner as Tavily results."""
+    links = {row["url"]: row for row in rows(db, query("cited_web_leads"), claim=claim)
+             if public_web_link(row["url"])}
+    if not links:
+        return
+    targets = shortlist_pages(db, claim, [
+        dict(url=url, title=ref["label"] or url) for url, ref in links.items()
+    ])
+    by_document = {p["doc"]["id"]: p for p in pool.values()}
+    for page in targets.values():
+        docid = page["doc"]["id"]
+        if docid in attempted:
+            continue
+        ref = links[next(iter(page["urls"]))]
+        candidate = by_document.setdefault(docid, page)
+        candidate["citing_passage"] = ref["passage"]
+        candidate["referrer"] = ref["referrer"]
+        candidate["citation_context"] = ref["context"]
+    pool.clear()
+    pool.update({f"S{i}": page for i, page in enumerate(by_document.values(), 1)})
 
 
 def admit_page(db, page, claim, run, page_limit, selection_reason):
@@ -333,6 +536,8 @@ def admit_page(db, page, claim, run, page_limit, selection_reason):
                 canonical=canonical,
                 retrieved=now,
                 selection_reason=selection_reason,
+                citing_passage=page.get("citing_passage", ""),
+                referrer=page.get("referrer", ""),
             ),
         )
         edge(db, "Run", run, "FOUND", "Discovery", hit)
@@ -381,6 +586,11 @@ def fda_record(url):
     )
 
 
+def is_social_page(url):
+    host = urlsplit(url).hostname or ""
+    return any(host == domain or host.endswith("." + domain) for domain in SOCIAL_DOMAINS)
+
+
 def discover(
     path,
     claim,
@@ -388,34 +598,55 @@ def discover(
     credentials,
     activity,
     send,
-    page_limit,
     *,
     targeted=False,
+    post_lookup=False,
     domains=(),
+    exclude_social=False,
 ):
     activity.start(
         "Tavily",
+        "Looking for the attributed post" if post_lookup else
+        "Searching beyond social posts" if exclude_social else
         "Looking for the original record" if targeted else "Searching the web",
-        question if targeted else "",
+        question,
     )
     with connection(path) as db:
         consume(db, "search", limit("RESEARCH_SEARCHES", 2, 5))
     payload = dict(
         query=question[:400],
-        max_results=page_limit,
-        search_depth="basic",
-        include_published_date=True,
+        topic="general",
+        max_results=SEARCH_CANDIDATES,
+        search_depth="advanced" if targeted else "basic",
     )
+    if not post_lookup:
+        payload["include_published_date"] = True
     if domains:
         payload["include_domains"] = list(domains)
+    elif exclude_social:
+        payload["exclude_domains"] = list(SOCIAL_DOMAINS)
     response = send("https://api.tavily.com/search", credentials[0], payload)
     results = response.get("results")
     if not isinstance(results, list):
         raise ResearchError("Invalid response from web search")
     with connection(path) as db:
-        pool = shortlist_pages(db, claim, results[:page_limit])
+        pool = shortlist_pages(db, claim, results[:SEARCH_CANDIDATES])
     activity.finish(f"{len(pool)} candidate pages to consider")
     return pool
+
+
+def post_candidates(pool, lead):
+    if not lead:
+        return []
+    words = terms(lead["words"])
+    matches = []
+    for item in pool.values():
+        doc = item["doc"]
+        overlap = words & terms(doc["title"] + " " + item["snippet"])
+        host = urlsplit(doc["url"]).hostname.removeprefix("www.")
+        if host in PLATFORMS[lead["platform"]] and len(overlap) >= min(3, len(words)):
+            matches.append(doc["id"])
+    return matches
 
 
 def research(path, claim, question, run, credentials, activity, send=post):
@@ -465,13 +696,19 @@ def research(path, claim, question, run, credentials, activity, send=post):
                 activity.start("Investigation", "Checking the investigation limit")
                 activity.finish(reason)
                 return status
-        pool = discover(path, claim, question, credentials, activity, send, page_limit)
+        web_query = question
+        if subject.casefold() not in question.casefold():
+            web_query = f"{question[:235]} {subject}"[:400]
+        with connection(path) as db:
+            can_search = calls_used(db, "search") < limit("RESEARCH_SEARCHES", 2, 5)
+        pool = discover(path, claim, web_query, credentials, activity, send) if can_search else {}
         shortlisted = {page["doc"]["id"] for page in pool.values()}
         with connection(path) as db:
             node(db, "Run", dict(id=run, shortlisted=len(shortlisted)))
         regulatory = bool(fda_device_scope(subject))
         attempted = set()
         official_lead = ""
+        post_queue = []
         assessment_failures = 0
         refined = False
         followup = ""
@@ -480,6 +717,32 @@ def research(path, claim, question, run, credentials, activity, send=post):
             with connection(path) as db:
                 passages = rows(db, query("research_passages"), claim=claim, run=run)
                 origins = counts(db, filters(claim))["origins"]
+                traces = rows(db, query("post_leads"), claim=claim)
+                unresolved = next((t for t in traces if not t["post"]), None)
+                if slots:
+                    add_cited_pages(db, claim, pool, attempted)
+                # An archive can reveal an original URL absent from the search shortlist.
+                known_urls = {permalink(doc["url"]) for doc in catalog(db, "Document")}
+                for t in traces if slots else ():
+                    if pool and t["document"] not in attempted and t["evidence_document"] not in attempted:
+                        continue
+                    url = t["url"] or t["original_url"]
+                    if url and permalink(url) not in known_urls:
+                        linked = shortlist_pages(db, claim, [dict(url=url, title=f'{t["speaker"]} · original post')])
+                        for page in linked.values():
+                            docid = page["doc"]["id"]
+                            if docid not in attempted:
+                                if not any(p["doc"]["id"] == docid for p in pool.values()):
+                                    pool["linked-" + docid] = page
+                                post_queue.insert(0, docid)
+                        break
+                added = {p["doc"]["id"] for p in pool.values()} - shortlisted
+                if added:
+                    shortlisted.update(added)
+                    node(db, "Run", dict(id=run, shortlisted=len(shortlisted)))
+                if not can_search and not pool and not attempted:
+                    reason, stop_kind = "The web search budget was used and there are no new cited pages to check.", "limit"
+                    break
                 outcomes = rows(
                     db,
                     "MATCH (:Claim {id:$claim})<-[:LEAD_FOR]-(l:Lead)-[:DISCOVERED]->(d:Document) "
@@ -508,7 +771,17 @@ def research(path, claim, question, run, credentials, activity, send=post):
             secondary_only = bool(passages) and all(
                 p["source_role"] in ("coverage", "unclear") for p in passages
             )
-            if secondary_only and not refined and not followup:
+            lookup_post = next((t for t in traces if not t["post"] and t["document"] in attempted),
+                               unresolved if not pool else None)
+            if lookup_post and not refined:
+                followup = search_terms(lookup_post, subject)
+            linked = any(p.get("citing_passage") for p in pool.values())
+            only_social = (
+                bool(attempted) and not lookup_post and not any(t["post"] for t in traces)
+                and all(is_social_page(row["url"]) for row in outcomes)
+                and all(is_social_page(p["doc"]["url"]) for p in pool.values())
+            )
+            if (secondary_only or only_social) and (attempted or not pool) and not refined and not followup and not linked:
                 followup = "Original firsthand record " + question
             if (
                 slots
@@ -521,31 +794,31 @@ def research(path, claim, question, run, credentials, activity, send=post):
                 )
             ):
                 refined = True
-                search_terms = followup or question
+                search_query = followup or question
                 if need_record:
-                    search_terms = (
+                    search_query = (
                         "FDA 510(k) decision summary indications for use "
-                        + search_terms
+                        + search_query
                     )[:400]
                 elif not followup:
-                    search_terms = ("original report evidence " + question)[:400]
+                    search_query = ("original report evidence " + question)[:400]
                 try:
                     fresh = discover(
                         path,
                         claim,
-                        search_terms,
+                        search_query,
                         credentials,
                         activity,
                         send,
-                        page_limit,
                         targeted=True,
+                        post_lookup=bool(lookup_post) and not need_record,
                         domains=(
                             ["accessdata.fda.gov"]
                             if need_record
-                            else ["nasa.gov"]
-                            if re.search(r"\bNASA\b", question, re.IGNORECASE)
+                            else PLATFORMS[lookup_post["platform"]] if lookup_post
                             else []
                         ),
+                        exclude_social=only_social and not need_record,
                     )
                 except ResearchError as exc:
                     activity.finish(str(exc), state="unresolved")
@@ -566,6 +839,10 @@ def research(path, claim, question, run, credentials, activity, send=post):
                         ),
                         "",
                     )
+                if lookup_post:
+                    # Read likely originals and matching archives before the planner
+                    # may stop on a secondary quote. Deduplicate platform URL aliases.
+                    post_queue.extend(post_candidates(fresh, lookup_post))
                 merged = {
                     p["doc"]["id"]: p
                     for p in [*pool.values(), *fresh.values()]
@@ -578,7 +855,16 @@ def research(path, claim, question, run, credentials, activity, send=post):
                 if cap_reason:
                     reason, stop_kind = cap_reason, "limit"
                 break
-            if need_record and attempted and records:
+            if traces and not unresolved and attempted:
+                originals = {t["post"] for t in traces}
+                post_queue = [p["doc"]["id"] for p in pool.values()
+                              if permalink(p["doc"]["url"]) in originals]
+            queued = next((k for docid in post_queue for k, page in pool.items()
+                           if page["doc"]["id"] == docid and docid not in attempted), None)
+            if queued and slots:
+                selected = queued
+                selection_reason = "Check the attributed statement against its original post or a dated archive."
+            elif need_record and attempted and records:
                 selected = records[0]
                 selection_reason = (
                     "Check the FDA decision for the device’s authorized use."
@@ -609,6 +895,8 @@ def research(path, claim, question, run, credentials, activity, send=post):
                         "url": p["doc"]["url"],
                         "title": p["doc"]["title"],
                         "snippet": p["snippet"],
+                        **({"linked_from": p["referrer"], "link_context": p["citation_context"]}
+                           if p.get("citing_passage") else {}),
                     }
                     for k, p in pool.items()
                 }
@@ -627,7 +915,7 @@ def research(path, claim, question, run, credentials, activity, send=post):
                     )
                 except ValueError as exc:
                     raise ResearchError(str(exc)) from exc
-                activity.finish(choice.reason)
+                activity.finish(choice.reason if choice.action == "read" else "Comparing the cited passages with the saved source records.")
                 if (
                     choice.action != "read"
                     and need_record
@@ -653,6 +941,7 @@ def research(path, claim, question, run, credentials, activity, send=post):
                 selection_reason = choice.reason
             page = pool.pop(selected)
             attempted.add(page["doc"]["id"])
+            pool = {k: p for k, p in pool.items() if p["doc"]["id"] not in attempted}
             with connection(path) as db, transaction(db):
                 admit_page(db, page, claim, run, page_limit, selection_reason)
             try:
@@ -720,15 +1009,53 @@ def research(path, claim, question, run, credentials, activity, send=post):
                 "p.verdict=$verdict, p.explanation=$reason, p.crosscheck_run=$run",
                 dict(pid=pid, verdict=change.verdict, reason=change.reason, run=run),
             )
-        for pid in stop_passages:
-            edge(db, "Run", run, "CITES_PASSAGE", "Passage", pid)
+        traces = rows(db, query("post_leads"), claim=claim)
+        if stop_passages and stop_kind != "error":
+            # Persist inspectable lead/proof citations, even if the planner elected
+            # to cite only another excerpt of the same reporting document.
+            cited_docs = {r["doc"] for r in rows(db,
+                "MATCH (p:Passage) WHERE p.id IN $ids RETURN DISTINCT p.document AS doc", ids=stop_passages)}
+            for t in traces:
+                if t["document"] in cited_docs or t["evidence_document"] in cited_docs:
+                    stop_passages.append(t["passage"])
+                    if t["evidence_passage"]:
+                        stop_passages.append(t["evidence_passage"])
+        if stop_passages:
+            node(db, "Run", dict(id=run, planner_citations=list(dict.fromkeys(stop_passages))))
+            save_finding(db, claim, subject, run)
     return status
+
+
+def save_finding(db, claim, subject, run_id):
+    candidates = rows(db,
+        "MATCH (p:Passage)-[:CANDIDATE_FOR|EXPRESSES]->(:Claim {id:$claim}) RETURN properties(p) AS passage",
+        claim=claim)
+    findings = research_findings(db, claim, subject, candidates, rows(db, query("post_leads"), claim=claim))
+    run = next(r for r in findings if r["id"] == run_id)
+    if not run["passages"]:
+        return
+    db.execute(
+        "MATCH (r:Run {id:$id}) SET r.planner_reason=coalesce(r.planner_reason, r.stop_reason), "
+        "r.stop_reason=$reason, r.conclusion=$conclusion, r.citation_order=$ids",
+        dict(id=run_id, reason=run["stop_reason"], conclusion=run["conclusion"], ids=run["passages"]),
+    )
+    for pid in run["passages"]:
+        edge(db, "Run", run_id, "CITES_PASSAGE", "Passage", pid)
 
 
 def register_live(app, data, store, live):
     # A process restart can interrupt a page between discovery and atomic import.
     for path in data.glob("live-*.rl"):
         with connection(path) as db, transaction(db):
+            legacy = rows(db,
+                "MATCH (p:Passage)-[:CANDIDATE_FOR]->(c:Claim), (p)-[:IN_DOCUMENT]->(d:Document) "
+                "WHERE d.provenance_version IS NULL RETURN properties(d) AS doc, c.id AS claim, "
+                "c.title AS question, collect(properties(p)) AS passages")
+            for item in legacy:
+                record_provenance(db, item["doc"], item["claim"], item["question"], item["passages"])
+            for claim, subject in {(item["claim"], item["question"]) for item in legacy}:
+                for run in rows(db, query("research_runs"), claim=claim):
+                    save_finding(db, claim, subject, run["id"])
             db.execute("MATCH (r:Run {status:'Searching'}) SET r.status='Interrupted'")
             db.execute(
                 "MATCH (l:Lead {status:'Awaiting extraction'}) SET l.status='Interrupted before extraction'"
@@ -865,7 +1192,7 @@ def register_live(app, data, store, live):
             target = "live-" + run
             if source:
                 original = store(source)
-                with connection(original) as db:
+                with connection(original, read_only=True) as db:
                     if claim not in {c["id"] for c in catalog(db, "Claim")}:
                         abort(400)
                 if source.startswith("live-"):

@@ -11,6 +11,8 @@ import tempfile
 
 import relate
 
+from .provenance import clean_excerpt, dismissal_gap, norm, passage_rank
+
 ROOT = Path(__file__).resolve().parents[1]
 LOCK = RLock()
 SEEDS = ("metr", "synthetic", "social")
@@ -192,25 +194,120 @@ def catalog(db, label):
     ]
 
 
-def research_findings(db, claim, verified_origins, candidates):
+def research_findings(db, claim, question, candidates, traces):
     runs = rows(db, query("research_runs"), claim=claim)
-    # An editor can compare reports. Only traced collections establish independence.
-    if verified_origins >= 2:
-        return runs
-    passages = {row["passage"]["id"]: row["passage"] for row in candidates}
-    plural_origins = re.compile(
-        r"\b(?:multiple|several|two|three|four|five|[2-5]) independent (?:accounts|sources|studies|observations|reports|collections)\b",
-        re.IGNORECASE,
-    )
+    passages = {r["passage"]["id"]: r["passage"] for r in candidates}
     for run in runs:
-        if run["conclusion"] in ("supported", "qualified", "contradicted") and plural_origins.search(run["stop_reason"] or ""):
-            expected = {"supported": "supports", "qualified": "qualifies", "contradicted": "contradicts"}[run["conclusion"]]
-            cited = [passages[pid] for pid in run["passages"] if pid in passages]
-            run["stop_reason"] = next(
-                (p["explanation"] for p in cited if p.get("verdict") == expected and p.get("explanation")
-                 and not plural_origins.search(p["explanation"])),
-                "See the cited passages for the evidence behind this finding.",
+        sources = {
+            r["document"]: r["reporter"]
+            for r in rows(db, query("cited_sources"), ids=run["passages"])
+        }
+        cited = [passages[pid] for pid in run["passages"] if pid in passages]
+        relevant = [t for t in traces if t["document"] in sources]
+        proofs = [t for t in relevant if t["evidence_document"] in sources]
+        reporters = {
+            v
+            for k, v in sources.items()
+            if k not in {t["evidence_document"] for t in proofs}
+        }
+        run.update(cited_documents=len(sources), reporting_sources=sorted(reporters))
+        if not cited or run["stop_kind"] == "error":
+            continue
+        trace = next(
+            (t for t in relevant if t["passage"] in run["passages"]),
+            next(iter(relevant), None),
+        )
+        words = trace["words"] if trace else ""
+        ranked = sorted(
+            cited, key=lambda p: passage_rank(p["text"], question, words), reverse=True
+        )
+        if (
+            any(dismissal_gap(question, p["text"]) for p in ranked)
+            and not any(
+                p.get("verdict") == "supports"
+                and not dismissal_gap(question, p["text"])
+                for p in ranked
             )
+            and run["conclusion"] in ("supported", "qualified")
+        ):
+            run.update(
+                conclusion="inconclusive",
+                stop_reason="The sources describe a request to resign. They do not establish a dismissal.",
+            )
+        if run["conclusion"] not in ("supported", "qualified", "contradicted"):
+            continue
+        if trace:
+            proofs = [t for t in proofs if t["id"] == trace["id"]]
+            proof = next(
+                (t for t in proofs if t["method"] == "direct"), next(iter(proofs), None)
+            )
+            # Lead and proof refer to exact passages on the displayed editions.
+            # Promote the contextual quotation even for older stored findings.
+            ids = [trace["passage"], *(t["evidence_passage"] for t in proofs)]
+            run["passages"] = list(
+                dict.fromkeys(
+                    [
+                        *ids,
+                        *(
+                            p["id"]
+                            for p in ranked
+                            if p["document"] != trace["document"]
+                        ),
+                    ]
+                )
+            )
+            if run["conclusion"] == "supported":
+                reporter = sources[trace["document"]]
+                sentence = f"{reporter} attributes “{words}” to {trace['speaker']} on {trace['platform']}."
+                if proof:
+                    method = (
+                        "The original post"
+                        if proof["method"] == "direct"
+                        else "An archive linking to the original post"
+                    )
+                    if trace["document"] == proof["evidence_document"]:
+                        sentence = f"{trace['speaker']} wrote “{words}” on {trace['platform']}."
+                    sentence += (
+                        f" {method} gives the publication time as {proof['timestamp']}."
+                    )
+                    if proof["method"] == "archive":
+                        sentence += " Direct verification remains open."
+                else:
+                    count = (
+                        "one supporting document"
+                        if len(sources) == 1
+                        else f"{len(sources)} cited documents"
+                    )
+                    sentence += f" This investigation found {count} and has yet to verify the original post."
+                run["stop_reason"] = sentence
+                continue
+        if (
+            len(sources) == 1
+            or len(reporters) < len(sources)
+            or re.search(r"\bindependen(?:t|tly)\b", run["stop_reason"] or "", re.I)
+        ):
+            expected = {
+                "supported": "supports",
+                "qualified": "qualifies",
+                "contradicted": "contradicts",
+            }[run["conclusion"]]
+            best = next((p for p in ranked if p.get("verdict") == expected), ranked[0])
+            reason = best.get("explanation") or ""
+            run["stop_reason"] = (
+                reason
+                if reason
+                and not re.search(
+                    r"independen|corroborat|multiple (?:outlets|reports|sources)",
+                    reason,
+                    re.I,
+                )
+                else f"{sources[best['document']]} reports “{clean_excerpt(best['text'])}”."
+            )
+            run["passages"] = [p["id"] for p in ranked]
+            if len(reporters) == 1 and len(sources) > 1:
+                run["stop_reason"] += (
+                    f" The {len(sources)} cited documents credit one reporting source, {next(iter(reporters))}."
+                )
     return runs
 
 
@@ -239,9 +336,26 @@ def view(db, claim, **options):
             doc["status"] = status.replace("Pending review", "Earlier search · unassessed", 1)
     candidates = rows(
         db,
-        "MATCH (p:Passage)-[:CANDIDATE_FOR]->(:Claim {id:$claim}) RETURN properties(p) AS passage ORDER BY p.id",
+        "MATCH (:Claim {id:$claim})<-[:CANDIDATE_FOR]-(p:Passage)-[:IN_DOCUMENT]->(d:Document) "
+        "RETURN properties(p) AS passage, properties(d) AS source ORDER BY p.id",
         claim=claim,
     )
+    traces = rows(db, query("post_leads"), claim=claim)
+    for row in candidates:
+        row["passage"]["text"] = clean_excerpt(row["passage"]["text"])
+    by_id = {row["passage"]["id"]: row["passage"] for row in candidates}
+    titles = {row["doc"]["id"]: norm(row["doc"]["title"]) for row in leads}
+    for trace in traces:
+        selected_quote = by_id.get(trace["passage"])
+        if selected_quote is None:
+            continue
+        # Legacy social pages sometimes stored contiguous sentences separately.
+        # Show adjacent context only when the stored edition confirms that order.
+        for other in by_id.values():
+            if other["id"] != selected_quote["id"] and other["document"] == trace["document"]:
+                if other["text"] + " " + selected_quote["text"] in titles.get(other["document"], ""):
+                    selected_quote["context_before"] = other["text"]
+                    break
     branches = rows(db, query("unresolved"), claim=claim)
     gap = rows(db, query("gap"), claim=claim, branches=len(branches))
     investigation = catalog(db, "Investigation")[0]
@@ -250,6 +364,9 @@ def view(db, claim, **options):
         source_map = {
             "discoveries": rows(db, query("live_discoveries"), claim=claim),
             "matches": rows(db, query("live_map_passages"), claim=claim),
+            "statement_traces": traces,
+            "statement_counts": rows(db, query("statement_counts"), **params)[0],
+            "reporting_groups": rows(db, query("reporting_groups"), claim=claim),
             "evidence": rows(db, query("live_passage_evidence"), **params),
             "links": rows(db, query("live_map_links"), claim=claim),
             "attributions": rows(db, query("live_map_attributions"), claim=claim),
@@ -278,7 +395,7 @@ def view(db, claim, **options):
         ),
         studies=catalog(db, "Study"),
         origins=catalog(db, "Origin"),
-        runs=research_findings(db, claim, before["origins"], candidates),
+        runs=research_findings(db, claim, selected["title"], [*passages, *candidates], traces),
         related=rows(
             db,
             "MATCH (:Claim {id:$claim})-[:RELATED_TO]->(s) RETURN s.title AS title",

@@ -48,13 +48,14 @@ function loadCaseMenu(active) {
       }
       caseLinks.append(group);
     }
+    if (!catalog.cases.length) caseLinks.append(el("p", "Your saved investigations will appear here."));
     return catalog;
   });
 }
 
 caseMenu.addEventListener("toggle", () => {
   if (caseMenu.open) {
-    const active = new URLSearchParams(location.search).get("case") || "elmo";
+    const active = new URLSearchParams(location.search).get("case");
     loadCaseMenu(active).catch(() => {});
   }
 });
@@ -87,7 +88,7 @@ function openResearch(context = null, question = "") {
     : "New investigation";
   $("live-query").value = question;
   $("live-mode").textContent = liveEnabled
-    ? "We’ll check sources one at a time, up to five, and show why the search stopped."
+    ? "We’ll search the web and check up to five pages, following citations to original sources."
     : "Prepared mode is offline. Configure the two local key files and run make live to search.";
   $("launch").disabled = !liveEnabled;
   $("research-activity").hidden = true;

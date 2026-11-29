@@ -7,8 +7,8 @@ from threading import Event
 from unittest.mock import patch
 
 from second_source.app import create_app
-from second_source.graph import connection, node, fixture, ingest, view
-from second_source.live import ResearchError
+from second_source.graph import connection, edge, node, fixture, ingest, view
+from second_source.live import ResearchError, matched_links, public_web_link
 from second_source.assessment import assess, excerpt_choices
 
 
@@ -17,7 +17,7 @@ class ResearchTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.directory = Path(self.tmp.name)
-        app = create_app(self.directory, live=True)
+        app = create_app(self.directory, live=True, reference_fixtures=True)
         app.testing = True
         self.app = app
         self.client = app.test_client()
@@ -136,28 +136,141 @@ class ResearchTests(unittest.TestCase):
             },
         )
 
-    def test_map_links_require_a_link_in_the_matched_text(self):
-        text = "The [published study](https://example.org/study) examined the results."
+    def test_follow_a_study_link_in_a_matched_passage_outside_search_results(self):
+        article = "https://example.org/news"
+        paper = "https://research.example.edu/study"
+        text = f"The [published study]({paper}) examined the results."
+        read = []
+
         def linked_page(url, key, payload):
             if url.endswith("/search"):
-                return {"results": [{"url": "https://example.org/news", "title": "Test page"}]}
+                self.assertEqual(payload["topic"], "general")
+                self.assertNotIn("include_domains", payload)
+                return {"results": [{"url": article, "title": "News report"}]}
             if url.endswith("/extract"):
-                return {"results": [{"url": payload["urls"][0], "raw_content": text + "\n\n[Unrelated](https://example.org/nav)"}]}
-            result = self.transport(url, key, payload)
-            candidate = json.loads(result["choices"][0]["message"]["content"])
-            if "findings" in candidate:
-                self.assertEqual(candidate["findings"][0]["excerpt"], "E1")
-            result["choices"][0]["message"]["content"] = json.dumps(candidate)
-            return result
+                target, = payload["urls"]
+                read.append(target)
+                pages = {
+                    article: text + "\n\n[Unrelated](https://example.org/nav)",
+                    paper: "The trial measured how long thirty participants took to complete the task.",
+                }
+                return {"results": [{"url": target, "raw_content": pages[target]}]}
+            return self.transport(url, key, payload)
 
         self.app.config["PROVIDER_TRANSPORT"] = linked_page
         result = self.client.post("/api/research", json={"request_id": self.run_id, "question": "A real link?"}).json
         data = self.client.get("/api/" + result["case"] + "/view").json
-        passage_id = data["candidates"][0]["passage"]["id"]
+        self.assertEqual(read, [article, paper])
+        matches = {r["source"]["url"]: r["passage"] for r in data["candidates"]}
+        passage_id = matches[article]["id"]
+        discovery = next(d for d in data["source_map"]["discoveries"] if d["document"] == matches[paper]["document"])
+        self.assertEqual((discovery["citing_passage"], discovery["referrer"]), (passage_id, article))
         self.assertEqual(data["source_map"]["links"], [
-            {"passage": passage_id, "url": "https://example.org/study", "label": "published study"}
+            {"passage": passage_id, "url": paper, "label": "published study"}
         ])
+        self.assertEqual(data["runs"][0]["shortlisted"], 2)
         self.assertEqual(data["after"]["origins"], 0)
+
+    def test_follow_up_search_uses_readers_question_with_an_unresolved_social_lead(self):
+        import os
+
+        searches = []
+        article = "https://example.org/announcement"
+        def record_search(url, key, payload):
+            if url.endswith("/search"):
+                searches.append(payload)
+                return {"results": [{"url": article if len(searches) == 1 else "https://research.example.edu/results"}]}
+            return self.transport(url, key, payload)
+
+        self.app.config["PROVIDER_TRANSPORT"] = record_search
+        question = "How did the trial measure task times?"
+        follow_up = "Find the research team's publication"
+        with patch.dict(os.environ, {"RESEARCH_SEARCHES": "2"}):
+            result = self.client.post("/api/research", json={"question": question}).json
+            case = result["case"]
+            data = self.client.get(f"/api/{case}/view").json
+            with connection(self.directory / (case + ".rl")) as db:
+                node(db, "PostLead", dict(id="saved-post", platform="Twitter/X", speaker="A researcher",
+                                          words="We measured the task time"))
+                edge(db, "Passage", data["candidates"][0]["passage"]["id"], "SEEKS_POST", "PostLead", "saved-post")
+            self.client.post("/api/research", json={"case": case, "claim": "claim", "question": follow_up})
+        self.assertEqual(len(searches), 2)
+        self.assertNotIn("include_domains", searches[1])
+        self.assertEqual(searches[1]["topic"], "general")
+        self.assertIn(follow_up, searches[1]["query"])
+        self.assertIn(question, searches[1]["query"])
+        updated = self.client.get(f"/api/{case}/view").json
+        self.assertIn("https://research.example.edu/results", [r["source"]["url"] for r in updated["candidates"]])
+
+    def test_citation_discovery_only_offers_public_web_urls(self):
+        self.assertTrue(public_web_link("https://research.example.edu/study"))
+        for url in ("file:///tmp/study", "http://127.0.0.1/test", "http://[::1]/a",
+                    "http://router.internal", "https://a:b@example.org/p", "https://example.org:8000/p"):
+            with self.subTest(url=url):
+                self.assertFalse(public_web_link(url))
+        paper = "https://doi.org/10.1234/study(2)"
+        self.assertEqual(matched_links(
+            f"See ({paper}). [Methods](/methods) ![Photo](https://images.example.org/photo)",
+            "https://research.example.edu/article",
+        ), {paper: paper, "https://research.example.edu/methods": "Methods"})
+
+    def test_saved_citation_can_be_opened_after_search_budget_is_used(self):
+        import os
+
+        article, paper = "https://example.org/news", "https://research.example.edu/paper"
+        searches, reads = [], []
+        def provider(url, key, payload):
+            if url.endswith("/search"):
+                searches.append(payload)
+                return {"results": [{"url": article}]}
+            if url.endswith("/extract"):
+                target, = payload["urls"]
+                reads.append(target)
+                source = (f"The trial's measurements are in the [research paper]({paper})."
+                          if target == article else "The trial measured the completion times for thirty participants.")
+                return {"results": [{"url": target, "raw_content": source}]}
+            if payload["response_format"].get("json_schema", {}).get("name") == "research_decision":
+                data = json.loads(payload["messages"][1]["content"])
+                if data["question"] == "How was the trial timed?":
+                    answer = dict(action="enough", conclusion="supported", source="", corrections=[],
+                                  passages=list(data["passages"]), reason="The report identifies the timing paper.")
+                    return {"choices": [{"message": {"content": json.dumps(answer)}}]}
+            return self.transport(url, key, payload)
+
+        self.app.config["PROVIDER_TRANSPORT"] = provider
+        with patch.dict(os.environ, {"RESEARCH_SEARCHES": "1"}):
+            case = self.client.post("/api/research", json={"question": "How was the trial timed?"}).json["case"]
+            self.assertEqual(reads, [article])
+            reopened = create_app(self.directory, live=True)
+            reopened.config["PROVIDER_TRANSPORT"] = provider
+            response = reopened.test_client().post("/api/research", json={
+                "case": case, "claim": "claim", "question": "Check the cited paper",
+            })
+            self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(searches), 1)
+        self.assertEqual(reads, [article, paper])
+
+    def test_social_only_search_can_recover_an_official_website(self):
+        searches, reads = [], []
+        post_url = "https://x.com/sample/status/123"
+        record = "https://example.gov/trial"
+
+        def provider(url, key, payload):
+            if url.endswith("/search"):
+                searches.append(payload)
+                return {"results": [{"url": post_url if len(searches) == 1 else record}]}
+            if url.endswith("/extract"):
+                reads.extend(payload["urls"])
+            return self.transport(url, key, payload)
+
+        self.app.config["PROVIDER_TRANSPORT"] = provider
+        run = self.client.post("/api/research", json={"question": "How did the trial measure task times?"}).json
+        self.assertEqual(reads, [post_url, record])
+        self.assertNotIn("exclude_domains", searches[0])
+        self.assertIn("x.com", searches[1]["exclude_domains"])
+        self.assertNotIn("include_domains", searches[1])
+        view = self.client.get("/api/" + run["case"] + "/view").json
+        self.assertEqual({r["source"]["url"] for r in view["candidates"]}, {post_url, record})
 
     def test_activity_is_visible_while_provider_call_is_running(self):
         started, resume = Event(), Event()
@@ -241,6 +354,7 @@ class ResearchTests(unittest.TestCase):
         ):
             body = dict(question="Task time?", request_id=self.run_id)
             first = self.client.post("/api/research", json=body).json
+            initial_calls = self.calls.copy()
             second = self.client.post(
                 "/api/research",
                 json=dict(body, case=first["case"], claim="claim", request_id="c" * 32),
@@ -249,14 +363,17 @@ class ResearchTests(unittest.TestCase):
             runs = self.client.get("/api/" + first["case"] + "/view").json["runs"]
             self.assertEqual(runs[0]["stop_kind"], "limit")
             self.assertIn("1 live source", runs[0]["stop_reason"])
-            self.assertEqual(len(self.calls), 4)
+            self.assertEqual(sum(url.endswith("/search") for url in initial_calls), 1)
+            self.assertEqual(sum(url.endswith("/extract") for url in initial_calls), 1)
+            self.assertEqual(self.calls, initial_calls)
 
     def adaptive_search(self, decide, run_id):
         read = []
 
         def transport(url, key, payload):
             if url.endswith("/search"):
-                self.assertLessEqual(payload["max_results"], 5)
+                self.assertEqual(payload["max_results"], 10)
+                self.assertEqual(payload["topic"], "general")
                 return {
                     "results": [
                         {
@@ -313,7 +430,7 @@ class ResearchTests(unittest.TestCase):
 
                 case, view, read = self.adaptive_search(decide, str(n) * 32)
                 self.assertEqual(len(read), n)
-                self.assertTrue(read[0].endswith("report-5"))
+                self.assertTrue(read[0].endswith("report-8"))
                 self.assertEqual(len(view["leads"]), n)
                 self.assertEqual(len(view["source_map"]["discoveries"]), n)
                 self.assertEqual(view["after"]["origins"], 0)
@@ -385,7 +502,7 @@ class ResearchTests(unittest.TestCase):
             self.assertEqual(read, ["https://example.org/report-1"])
             self.assertEqual(len(view["leads"]), 1)
             self.assertEqual(view["runs"][0]["opened"], 1)
-            self.assertEqual(view["runs"][0]["shortlisted"], 5)
+            self.assertEqual(view["runs"][0]["shortlisted"], 8)
             self.assertIn("highest-ranked", view["source_map"]["discoveries"][0]["selection_reason"])
             self.assertEqual(view["runs"][0]["stop_kind"], "error")
             self.assertEqual(view["after"]["origins"], 0)
@@ -415,7 +532,7 @@ class ResearchTests(unittest.TestCase):
         self.client.post("/api/research", json=dict(case=case, request_id="d"*32, question="Which report measured the timing?"))
         self.assertEqual(len(self.calls), calls)
         reopened = create_app(self.directory).test_client().get("/api/"+case+"/view").json
-        self.assertEqual((reopened["runs"][0]["shortlisted"], reopened["runs"][0]["opened"]), (5, 1))
+        self.assertEqual((reopened["runs"][0]["shortlisted"], reopened["runs"][0]["opened"]), (8, 1))
 
     def test_planner_failure_keeps_checked_page_and_stops_spending(self):
         def decide(context):
