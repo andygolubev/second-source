@@ -42,7 +42,7 @@ function renderLiveMap(investigation) {
   const number = (n, word) => n + " " + word + (n === 1 ? "" : "s");
   const total = $("live-totals");
   total.replaceChildren(
-    el("strong", number(investigation.leads.length, "page") + " found"),
+    el("strong", number(investigation.leads.length, "search result") + " on map"),
     ...(pages.length > investigation.leads.length ?
       [el("span", number(pages.length - investigation.leads.length, "prior source"))] : []),
     el("span", number(map.matches.length, "matching passage")),
@@ -100,7 +100,7 @@ function renderLiveMap(investigation) {
       limit: "Research limit reached", error: "Search interrupted" }[run.stop_kind] || "Search finished";
     const verdict = { supported: "Claim supported", qualified: "Claim needs qualification",
       contradicted: "Claim contradicted", inconclusive: "Inconclusive" }[run.conclusion];
-    const heading = verdict ? (state.exclude ? "Original AI finding · " : "AI finding · ") + verdict : label;
+    const heading = verdict && run.stop_kind !== "error" ? (state.exclude ? "Original AI finding · " : "AI finding · ") + verdict : label;
     const explanation = !verdict && run.stop_kind === "enough"
       ? "This earlier search saved quotations without an automatic claim assessment." : run.stop_reason;
     stop.append(el("strong", heading), document.createTextNode(" · " + explanation));
@@ -116,17 +116,30 @@ function renderLiveMap(investigation) {
   $("search-runs").replaceChildren(
     ...runs.map((run) => {
       const row = el("li");
-      row.append(el("strong", run.status), el("span", run.question));
+      const summary = run.stop_kind === "error" ? "Search interrupted" : run.status;
+      row.append(el("strong", summary), el("span", run.question));
+      if (Number.isInteger(run.shortlisted)) {
+        row.append(el("p", number(run.shortlisted, "eligible search result") + " · " +
+          number(run.opened, "page") + " selected to read"));
+      }
       if (run.stop_reason) row.append(el("p", run.stop_reason));
       return row;
     }),
   );
   $("live-map-layout").hidden = !pages.length;
   $("live-map-empty").hidden = !!pages.length;
-  $("live-map-empty").textContent = runs.length
-    ? "This search returned no pages. Check its outcome in Search history or try another search."
-    : "Search for evidence to add the first page to this map.";
-
+  const latest = runs[0];
+  let emptyMessage = "Search for evidence to add the first page to this map.";
+  if (latest?.stop_kind === "error" || latest?.status === "Interrupted") {
+    emptyMessage = latest.shortlisted > 0
+      ? "The search found " + number(latest.shortlisted, "eligible result") + " and stopped before opening a page."
+      : "The search was interrupted before a page reached the map. See Search history for the cause.";
+  } else if (latest?.shortlisted === 0) {
+    emptyMessage = "The search returned no new eligible pages.";
+  } else if (latest) {
+    emptyMessage = "No pages were selected for this map. See Search history for the outcome.";
+  }
+  $("live-map-empty").textContent = emptyMessage;
 
   const key = investigation.investigation.id + "/" + investigation.claim.id;
   if (lastReading.key !== key) lastReading = { key };
@@ -338,7 +351,7 @@ function renderLiveMap(investigation) {
     steps,
     cardsForStep: (step) => step.items.map((doc) => pageButtons.get(doc.id)),
     status: (i) => {
-      if (!steps.length) return "No pages found yet";
+      if (!steps.length) return "No pages on the timeline yet";
       const shown = steps.slice(0, i + 1).reduce((n, step) => n + step.items.length, 0);
       const count = shown + " of " + number(pages.length, "page");
       return pages.some((d) => d.estimated_page_date && !d.date && !d.published_at)

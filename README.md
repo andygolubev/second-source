@@ -2,6 +2,8 @@
 
 Follow a Twitter/X post into the news. See which newsrooms cited it, which websites carried their stories and how the wording changed. The evidence reader also traces reported measurements to the studies behind them.
 
+Second Source was built for the Neo4j hackathon.
+
 ## Run the investigation
 
 With Docker Engine/Desktop and Compose v2, run `make docker-demo`. With Python 3.11+ and uv, run `make demo` in the checkout. Both serve **http://127.0.0.1:8765**. The prepared case works offline after setup.
@@ -63,7 +65,7 @@ The page judge selects identifiers assigned to excerpts of the retrieved text. A
 | `RESEARCH_MODEL_CALLS` | 5 | Page assessments across launches, 1–5 |
 | `RESEARCH_TIMEOUT` | 35 | Seconds per provider request, 1–60 |
 
-Each launch has an idempotency key. An invalid planner decision or a provider failure produces a visible outcome and preserves completed page imports. Paid calls have no automatic retries. [Tavily Search](https://docs.tavily.com/documentation/api-reference/endpoint/search) · [Tavily Extract](https://docs.tavily.com/documentation/api-reference/endpoint/extract) · [Token Factory structured output](https://docs.tokenfactory.nebius.com/ai-models-inference/json)
+Each launch has an idempotency key. If the first automatic source selection is malformed, the server reads the highest-ranked eligible result. An invalid evidence decision or a provider failure is recorded as an interruption. Search history distinguishes eligible search results from pages selected to read. Paid calls have no automatic retries. [Tavily Search](https://docs.tavily.com/documentation/api-reference/endpoint/search) · [Tavily Extract](https://docs.tavily.com/documentation/api-reference/endpoint/extract) · [Token Factory structured output](https://docs.tokenfactory.nebius.com/ai-models-inference/json)
 
 For a reproducible paid test, start live mode and run `python3 scripts/check_live_claim.py fda`. Use `dart` for a supported claim or `wrong-target` for a contradicted one. Append `--case live-<id>` to check a saved result without using credits. [Recorded experiments](openspec/changes/build-second-source/verification.md#automatic-assessment-november-28-2026)
 

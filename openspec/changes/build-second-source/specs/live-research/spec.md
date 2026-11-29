@@ -82,7 +82,17 @@ The server SHALL admit live sources individually. The planner SHALL select an el
 - **WHEN** five distinct live sources have been admitted or five reads have been reserved, including failed attempts
 - **THEN** an extension, restart or higher configured limit cannot admit another source or initiate another paid call for that investigation. Existing prepared references remain inspectable.
 
-#### Scenario: Reject an invalid decision
+#### Scenario: Recover an invalid first source choice
 
-- **WHEN** the planner proposes an unlisted source, malformed output or a sufficiency decision without a valid stored passage
+- **WHEN** the first source selector returns malformed output or an unknown ID before any page is read
+- **THEN** discard its selection and read the first eligible web result in search rank order within the existing budgets. Record the fallback on the page. A subsequent finding still requires checked passages.
+
+#### Scenario: Distinguish an interruption from empty discovery
+
+- **WHEN** discovery finds eligible URLs but reading stops before a page is admitted
+- **THEN** the map shows the interruption and search history reports the number of eligible results and pages selected. Historical runs without a recorded shortlist count retain an unknown count.
+
+#### Scenario: Reject an invalid evidence decision
+
+- **WHEN** the evidence planner proposes an unlisted source, malformed output or a sufficiency decision without a valid stored passage
 - **THEN** the run records an incomplete outcome, keeps previously imported pages and creates no evidence relationship for that decision

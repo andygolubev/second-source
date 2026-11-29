@@ -58,6 +58,9 @@ class ResearchTests(unittest.TestCase):
                 ]
             }
         context = json.loads(payload["messages"][1]["content"])
+        if payload["response_format"].get("json_schema", {}).get("name") == "source_choice":
+            choice = dict(source=next(iter(context["remaining_sources"])), reason="Check the remaining reporting for the source.")
+            return {"choices": [{"message": {"content": json.dumps(choice)}}]}
         if "remaining_sources" in context:
             remaining = context["remaining_sources"]
             decision = (dict(action="read", conclusion="undecided", source=next(iter(remaining)),
@@ -267,9 +270,14 @@ class ResearchTests(unittest.TestCase):
                 read.extend(payload["urls"])
             if payload.get("response_format", {}).get("type") == "json_schema":
                 context = json.loads(payload["messages"][1]["content"])
+                context.setdefault("passages", {})
                 choice = (decide(context) if context["remaining_sources"] else
                           dict(action="enough", source="", passages=[next(iter(context["passages"]))],
                                reason="The available record establishes the measured time."))
+                if payload["response_format"]["json_schema"]["name"] == "source_choice":
+                    if choice.get("action") in ("read", "no_useful_lead"):
+                        choice = {key: choice[key] for key in ("source", "reason")}
+                    return {"choices": [{"message": {"content": json.dumps(choice)}}]}
                 choice["conclusion"] = {"read": "undecided", "enough": "supported", "no_useful_lead": "inconclusive"}[choice["action"]]
                 return {"choices": [{"message": {"content": json.dumps(dict(choice,corrections=[]))}}]}
             return self.transport(url, key, payload)
@@ -370,9 +378,15 @@ class ResearchTests(unittest.TestCase):
                 ),
             ]
         ):
-            _, view, read = self.adaptive_search(lambda _, reply=invalid: reply, str(i) * 32)
-            self.assertEqual(read, [])
-            self.assertEqual(view["leads"], [])
+            _, view, read = self.adaptive_search(
+                lambda ctx, reply=invalid: dict(reply, passages=["Q999"]) if ctx["passages"] else reply,
+                str(i) * 32,
+            )
+            self.assertEqual(read, ["https://example.org/report-1"])
+            self.assertEqual(len(view["leads"]), 1)
+            self.assertEqual(view["runs"][0]["opened"], 1)
+            self.assertEqual(view["runs"][0]["shortlisted"], 5)
+            self.assertIn("highest-ranked", view["source_map"]["discoveries"][0]["selection_reason"])
             self.assertEqual(view["runs"][0]["stop_kind"], "error")
             self.assertEqual(view["after"]["origins"], 0)
         _, view, read = self.adaptive_search(
@@ -386,6 +400,22 @@ class ResearchTests(unittest.TestCase):
         )
         self.assertFalse(read)
         self.assertEqual(view["runs"][0]["stop_kind"], "no_useful_lead")
+
+    def test_invalid_first_choice_recovers_and_cites_only_checked_text(self):
+        def select(context):
+            if not context["passages"]:
+                return dict(action="read", source="https://invented.example", passages=[], reason="Invented URL")
+            return dict(action="enough", source="", passages=["Q1"], reason="The trial measured the result.")
+
+        case, view, reads = self.adaptive_search(select, "d" * 32)
+        self.assertEqual(reads, ["https://example.org/report-1"])
+        self.assertEqual(view["runs"][0]["conclusion"], "supported")
+        self.assertEqual(view["runs"][0]["passages"], [view["candidates"][0]["passage"]["id"]])
+        calls = len(self.calls)
+        self.client.post("/api/research", json=dict(case=case, request_id="d"*32, question="Which report measured the timing?"))
+        self.assertEqual(len(self.calls), calls)
+        reopened = create_app(self.directory).test_client().get("/api/"+case+"/view").json
+        self.assertEqual((reopened["runs"][0]["shortlisted"], reopened["runs"][0]["opened"]), (5, 1))
 
     def test_planner_failure_keeps_checked_page_and_stops_spending(self):
         def decide(context):

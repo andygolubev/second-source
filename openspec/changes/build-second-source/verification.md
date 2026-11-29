@@ -68,3 +68,10 @@ The first experiments exposed a comparator-device excerpt being treated as if it
 Run `python3 scripts/check_live_claim.py fda`, `dart` or `wrong-target` against `make live` for a fresh paid experiment. Append `--case live-<id>` to verify a saved result without provider calls. The check requires the expected verdict, valid cited passages, and 1–5 admitted pages. The FDA check also requires both thresholds in quotations from the appropriate records.
 
 `make verify` passed 26 tests, the persistent Relate experiment and the packaged-store inspection. `BROWSER_PATH=/opt/brave.com/brave/brave make browser` passed the launch, timeline, keyboard inspector and download/reopen checks. Strict validation passed for `build-second-source`.
+
+
+## Recovery of the NVIDIA investigation
+
+The original November 28 run recorded one search call, one planner call, zero page reads and zero assessment calls. It stopped during source selection. The original response body and shortlist size were not retained. The same saved case ran again through the live API within its existing budgets. Five eligible results yielded two pages (CBS News and PopTV Culture), six matched passages and four cited passages. The qualified finding distinguished the November 12 resignation from the November 23 reinstatement. Both dates were independently checked against the [NVIDIA transition announcement](https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-CEO-Transition/default.aspx) and [board reinstatement announcement](https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Board-Reinstates-Jensen-Huang-as-President-CEO-and-Board-Director/).
+
+The live browser check opened all four cited passages and showed both runs in Search history. The repeatable suite distinguishes an empty search, an interrupted selection and a malformed first selection that recovers within budget. `make verify` passed 27 tests and the engine checks.

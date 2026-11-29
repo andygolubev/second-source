@@ -97,6 +97,13 @@ def check_live_launch(browser):
             return {"results": [{"url": address, "raw_content": quote}]}
         assert url.endswith("/chat/completions")
         context = json.loads(payload["messages"][1]["content"])
+        if payload["response_format"].get("json_schema", {}).get("name") == "source_choice":
+            if context["question"] == "Selector outage":
+                raise ResearchError("Provider HTTP 503")
+            if context["question"] == "Original mission record":
+                return {"choices": [{"message": {"content": "invalid selection"}}]}
+            obj = dict(source=next(iter(context["remaining_sources"])), reason="Check the source for mission dates.")
+            return {"choices": [{"message": {"content": json.dumps(obj)}}]}
         if "remaining_sources" in context:
             decision = dict(action="read", conclusion="undecided", source=next(iter(context["remaining_sources"]), ""),
                             passages=[], reason="Check the source for mission dates.")
@@ -141,7 +148,7 @@ def check_live_launch(browser):
                 release.set()
                 expect(dialog).to_have_count(0)
                 expect(page.locator("#live-map-title")).to_be_focused()
-                expect(page.locator("#live-totals")).to_contain_text("2 pages found")
+                expect(page.locator("#live-totals")).to_contain_text("2 search results on map")
                 expect(page.locator("#search-runs")).to_contain_text("Completed with unresolved requests")
                 expect(page.locator("#search-stop")).to_contain_text("Claim supported")
                 expect(page.locator("#reader-passage")).to_contain_text(quote)
@@ -153,12 +160,20 @@ def check_live_launch(browser):
                 launch.click()
                 expect(dialog).to_have_count(0)
                 expect(page.locator("#live-map-title")).to_be_focused()
-                expect(page.locator("#live-map-empty")).to_contain_text("returned no pages")
+                expect(page.locator("#live-map-empty")).to_contain_text("returned no new eligible pages")
+                page.click("#new")
+                query.fill("Selector outage")
+                launch.click()
+                expect(dialog).to_have_count(0)
+                expect(page.locator("#live-map-empty")).to_contain_text("found 2 eligible results and stopped before opening a page")
+                expect(page.locator("#search-stop")).to_contain_text("Search interrupted")
+                expect(page.locator("#search-stop")).not_to_contain_text("AI finding")
+                expect(page.locator("#search-runs")).to_contain_text("2 eligible search results · 0 pages selected")
                 page.click("#new")
                 query.fill("Original mission record")
                 launch.click()
                 expect(page.locator("#search-stop")).to_contain_text("Claim supported")
-                expect(page.locator("#live-totals")).to_contain_text("1 page found")
+                expect(page.locator("#live-totals")).to_contain_text("1 search result on map")
                 page.locator("#search-stop").get_by_role("button", name="Inspect passage 1").click()
                 expect(page.locator("#reader-passage blockquote")).to_contain_text(quote)
             finally:
@@ -338,7 +353,7 @@ def main():
         page.select_option("#claim", "empty")
         expect(page.locator("#live-map-empty")).to_be_visible()
         expect(page.locator("#live-map-timeline")).to_be_visible()
-        expect(page.locator("#live-map-timeline")).to_contain_text("No pages found yet")
+        expect(page.locator("#live-map-timeline")).to_contain_text("No pages on the timeline yet")
         expect(page.locator("#live-map-play")).to_be_disabled()
         expect(page.locator("#live-map-layout")).to_be_hidden()
         page.select_option("#claim", "undated")

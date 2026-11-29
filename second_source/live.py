@@ -466,6 +466,9 @@ def research(path, claim, question, run, credentials, activity, send=post):
                 activity.finish(reason)
                 return status
         pool = discover(path, claim, question, credentials, activity, send, page_limit)
+        shortlisted = {page["doc"]["id"] for page in pool.values()}
+        with connection(path) as db:
+            node(db, "Run", dict(id=run, shortlisted=len(shortlisted)))
         regulatory = bool(fda_device_scope(subject))
         attempted = set()
         official_lead = ""
@@ -548,6 +551,9 @@ def research(path, claim, question, run, credentials, activity, send=post):
                     activity.finish(str(exc), state="unresolved")
                     status = "Completed with unresolved requests"
                     fresh = {}
+                shortlisted.update(page["doc"]["id"] for page in fresh.values())
+                with connection(path) as db:
+                    node(db, "Run", dict(id=run, shortlisted=len(shortlisted)))
                 if secondary_only and re.search(r"\bNASA\b", subject, re.IGNORECASE):
                     official_lead = next(
                         (
@@ -617,6 +623,7 @@ def research(path, claim, question, run, credentials, activity, send=post):
                         credentials[1],
                         send,
                         subject=subject,
+                        allow_fallback=not attempted,
                     )
                 except ValueError as exc:
                     raise ResearchError(str(exc)) from exc
