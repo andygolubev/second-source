@@ -1,0 +1,81 @@
+{% from 'evidence-note.html' import evidence_note %}
+{% macro choice(name, key, label, active, target, part) -%}<button type="submit" name="{{ name }}" value="{{ key }}" id="{{ name }}-{{ key }}" data-choice data-href="{{ target }}#{{ part }}" aria-pressed="{{ 'true' if active else 'false' }}">{{ label }}</button>{%- endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>The editor challenge · Second Source</title>
+  <link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/reader.css">
+  <link rel="stylesheet" href="/static/evidence-note.css"><link rel="stylesheet" href="/static/challenge.css?v=2">
+  <script src="/static/reader.js" defer></script><script src="/static/evidence-note.js" defer></script>
+  <script src="/static/challenge.js?v=2" defer></script>
+</head>
+<body class="challenge">
+<a class="skip" href="#evidence">Skip to the evidence</a>
+<header class="bar"><a class="brand" href="/"><img src="/static/images/source-mark.svg" width="32" height="27" alt="">Second Source</a>
+  <a class="ch-gallery" href="/gallery">Demo gallery</a>{% include 'case-menu.html' %}</header>
+<main>
+  <div class="ch-mast"><div><p class="ch-eyeline">The editor challenge <span> / </span> Curated investigation</p>
+    <h1>Five links. How many experiments?</h1>
+    <p>Your editor wants a second source for the 19% slowdown. Which of these publications actually measured it?</p></div>
+    <div class="ch-mast-actions"><button id="new" type="button">+ New investigation</button><a class="ch-jump" href="#words">Compare the headlines ↓</a></div>
+  </div>
+  <p id="ch-status" class="reader-sr" role="status"></p>
+  <div id="challenge-panels">
+  <section id="evidence" aria-labelledby="evidence-title">
+    <p class="ch-eyeline">Observed timing <span> / </span> Early 2025</p>
+    <h2 id="evidence-title">{{ timing.claim.title }}</h2>
+    <p class="ch-scope">In METR’s trial, 16 experienced developers worked on 246 tasks in familiar repositories. Researchers randomly assigned which tasks allowed AI.</p>
+    <div class="ch-options"><strong>What if we set a source aside?</strong><form action="/editor-challenge#evidence" method="get" class="ch-switch" role="group" aria-label="Select an exclusion">
+      <input type="hidden" name="headline" value="{{ headline }}"><input type="hidden" name="passage" value="{{ passage }}">
+      {% for key,label in [('all','All sources'),('reuters','Set aside Reuters'),('study','Set aside the study')] %}
+      {{ choice('aside', key, label, aside == key, url_for('editor_challenge', aside=key, headline=headline, passage=passage), 'evidence') }}
+      {% endfor %}</form></div>
+    <dl class="ch-counts">{% for key,label in [('documents','Reporting documents'),('measurements','Distinct measurements'),('origins','Verified origins')] %}
+      <div><dt>{{ label }}</dt><dd data-count="{{ key }}">{{ timing.after[key] }}</dd>{% if aside != 'all' %}<small>Baseline {{ timing.before[key] }}</small>{% endif %}</div>{% endfor %}</dl>
+    <p class="ch-outcome" id="timing-outcome">
+      {% if aside == 'study' %}No verified origin found in this investigation. The articles still exist. Their paths to the trial have been set aside.
+      {% elif aside == 'reuters' %}The MarketScreener edition loses its path through Reuters. Ars Technica, METR and the paper still reach the experiment.
+      {% else %}The reporting paths converge on one experiment. Select a publication to inspect its passage.{% endif %}</p>
+    <h3 class="ch-timeline-title">Publication timeline</h3>
+    <div class="ch-rail" aria-label="Publication timeline, earliest to latest" tabindex="0">
+      {% for row in sources %}{% set pid = row.passage.id %}<a data-choice role="button" id="source-{{ pid }}" href="{{ url_for('editor_challenge',aside=aside,headline=headline,passage=pid) }}#source-detail" aria-pressed="{{ 'true' if pid == passage else 'false' }}" class="ch-source{% if pid not in eligible %} inactive-route{% endif %}">
+        <time datetime="{{ row.source.date }}">{{ row.source.date }}</time>
+        <strong>{{ row.source.publisher }}</strong><small>{{ 'Reaches the trial' if pid in eligible else 'Source set aside' if aside == 'reuters' and row.source.publisher == 'Reuters' else 'Path set aside' }}</small></a>{% endfor %}
+    </div>
+    <article id="source-detail" class="ch-detail" aria-labelledby="passage-heading">
+      <div><p class="ch-eyeline" id="passage-heading">{{ selected.source.publisher }} <span> / </span> {{ selected.source.date }}</p>
+        <blockquote>“{{ selected.passage.text }}”</blockquote><a href="{{ selected.source.url }}" target="_blank" rel="noopener noreferrer">Open the source ↗</a></div>
+      <div><h3>What the passage establishes</h3><p>{{ selected.passage.why }}</p>
+        {% if path %}<ol aria-label="Eligible attribution path" class="ch-path">{% for pid in path.passages %}<li>{{ by_id[pid].source.publisher }}</li>{% endfor %}<li>{{ path.result }}</li><li>{{ path.collection }}</li></ol>
+        {% else %}<p class="ch-muted">This passage has no eligible path to a measurement in the current selection.</p>{% endif %}</div>
+    </article>
+    <details id="timing-receipt" class="ch-receipt"><summary>Read or copy the evidence note</summary>{{ evidence_note(timing.evidence_note, 'timing') }}</details>
+    <div class="ch-links"><a href="/?case=metr&amp;claim=timing">Explore all three trial findings →</a><a href="/api/metr/export" download>Download the timing .rl ↓</a></div>
+  </section>
+  <section id="words" aria-labelledby="words-title">
+    <p class="ch-eyeline">From post to repost <span> / </span> Separate curated case</p>
+    <h2 id="words-title">What happens when “slower” becomes “worse”?</h2>
+    <p class="ch-scope">Compare a study announcement with two posts that quoted it. Choose the version you would publish.</p>
+    <form action="/editor-challenge#words" method="get" class="ch-switch" role="group" aria-label="Choose headline scope">
+      <input type="hidden" name="aside" value="{{ aside }}"><input type="hidden" name="passage" value="{{ passage }}">
+      {% for key,label in [('study','In this coding trial'),('job','At your job')] %}
+      {{ choice('headline',key,label,headline == key,url_for('editor_challenge',aside=aside,headline=key,passage=passage),'words') }}
+      {% endfor %}</form>
+    <div class="ch-quote-pair">
+      {% for role,who,day,quote,phrase,link in [('Study announcement',change.author,change.original_date,change.before,change.before_phrase,change.original_url),('Quote-post',change.writer,change.published[:10],change.after,change.after_phrase,change.repost_url)] %}
+      <article><p class="ch-eyeline">{{ role }} <span> / </span> {{ day }}</p><blockquote>“{{ quote.partition(phrase)[0] }}<mark>{{ phrase }}</mark>{{ quote.partition(phrase)[2] }}”</blockquote><a href="{{ link }}" target="_blank" rel="noopener noreferrer">{{ who }} ↗</a></article>
+      {% endfor %}</div>
+    <h3 class="ch-word-claim">{{ wording.claim.title }}</h3>
+    <p class="ch-word-result" id="word-outcome"><strong>{{ wording.after.origins }} verified {{ 'origin' if wording.after.origins == 1 else 'origins' }}</strong> · {{ wording.after.documents }} reporting {{ 'document' if wording.after.documents == 1 else 'documents' }} in the quote-post case</p>
+    <p>{{ change.note }}{% if not wording.after.origins %} No verified origin found in this investigation.{% endif %}</p>
+    <details id="word-receipt" class="ch-receipt"><summary>Read or copy the wording note</summary>{{ evidence_note(wording.evidence_note, 'wording') }}</details>
+    <div class="ch-links"><a href="/?case=social&amp;claim={{ headline }}">Open the quote-post timeline →</a><a href="/api/social/export" download>Download the quote-post .rl ↓</a></div>
+  </section>
+  </div>
+  <div class="ch-next"><div><h2>When a story is republished</h2><p>Trace Elmo’s post through newsroom reports and the editions that carried them.</p></div>
+    <a href="/?case=elmo">Explore the newsroom timeline →</a></div>
+</main>
+{% include 'site-footer.html' %}{% include 'research.html' %}
+</body></html>

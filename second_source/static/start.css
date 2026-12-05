@@ -48,3 +48,8 @@
   .paper-trail { width: min(300px, 80%); justify-self: end; }
   .start-page .bar { flex-wrap: nowrap; }
 }
+.start-actions .challenge-link {color:#31513e;text-decoration-thickness:2px;}
+.gallery-curated {margin-top:40px;border-block-start:1px solid #bbb6a8;padding-top:22px;}
+.gallery-curated h2 {font:500 30px/1.15 Georgia,serif;text-transform:none;letter-spacing:-.03em;margin:0;}
+.gallery-curated p {margin:8px 0 12px;color:#565059;}
+.gallery-curated a {display:inline-block;margin:0 20px 7px 0;font-weight:650;}

@@ -11,6 +11,8 @@ const types = {
   copy: "Republished story",
 };
 const buttons = new Map();
+const homes = new Map();
+const branches = new Map();
 const dayLabels = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",
@@ -35,6 +37,8 @@ let day = days.includes(url.searchParams.get("day"))
   ? url.searchParams.get("day")
   : lastDay;
 let pinned = url.searchParams.get("source") || investigation.selected;
+let grouped = url.searchParams.get("grouped") === "1";
+const initiallyExpanded = new Set(url.searchParams.getAll("editions"));
 let active;
 let newsTimeline;
 
@@ -46,6 +50,12 @@ function remember() {
   link.searchParams.set("case", investigation.id);
   link.searchParams.set("source", pinned);
   link.searchParams.set("day", day);
+  if (grouped) link.searchParams.set("grouped", "1");
+  else link.searchParams.delete("grouped");
+  link.searchParams.delete("editions");
+  if (grouped) for (const [id, branch] of branches) {
+    if (branch.details.open && !branch.details.hidden) link.searchParams.append("editions", id);
+  }
   history.replaceState(null, "", link);
 }
 function pin(id, scroll = false) {
@@ -53,6 +63,7 @@ function pin(id, scroll = false) {
   pinned = id;
   get("tip").hidden = true;
   inspect(id);
+  renderNote();
   remember();
   if (scroll && innerWidth <= 800)
     get("inspector").scrollIntoView({ block: "nearest" });
@@ -87,10 +98,14 @@ function sourceButton(source) {
   const copy = source.kind === "copy";
   const button = make("button", copy ? source.pub : "", copy ? "copy" : "node");
   button.type = "button";
-  button.setAttribute("aria-label", source.pub + ", " + source.label);
+  button.setAttribute("aria-label", source.pub + ", " + source.label + ", " + formatDay(source.day, fullDates));
   button.setAttribute("aria-controls", "inspector");
   button.dataset.kind = source.kind;
   button.dataset.source = source.id;
+  if (copy) {
+    const date = make("small", formatDay(source.day), "edition-date");
+    button.append(date);
+  }
   if (!copy) {
     button.append(make("span", types[source.kind], "kind"));
     const tweet = source.kind === "tweet";
@@ -117,8 +132,21 @@ function cardsForDay(step) {
   const hasEditions = records.some((node) => node.kind === "copy");
   const cards = records.filter((node) => node.kind !== "copy").map((node) => {
     const card = sourceButton(node);
-    if (hasEditions) card.dataset.side = "above";
-    return card;
+    let item = card;
+    if (snapshots[lastDay].groups.some(g => g.report === node.id)) {
+      item = make("div", "", "report-branch");
+      const details = make("details", "", "credited-editions");
+      const summary = make("summary", "");
+      const list = make("div", "", "folded-list");
+      details.append(summary, list);
+      details.open = initiallyExpanded.has(node.id);
+      details.hidden = true;
+      details.ontoggle = () => { if (grouped) remember(); };
+      branches.set(node.id, {details, summary, list});
+      item.append(card, details);
+    }
+    if (hasEditions) item.dataset.side = "above";
+    return item;
   });
   for (const group of snapshots[step.key].groups) {
     // The database groups editions by credited story. Split those groups by
@@ -131,7 +159,10 @@ function cardsForDay(step) {
     const credit = sources.get(group.report).pub;
     panel.append(make("div", editions.length + (editions.length === 1 ? " site carried " : " sites carried ") + credit + "’s story", "copy-heading"));
     const chips = make("div", "", "chips");
-    chips.append(...editions.map(sourceButton));
+    for (const edition of editions) {
+      homes.set(edition.id, chips);
+      chips.append(sourceButton(edition));
+    }
     panel.append(chips);
     panel.dataset.side = "below";
     cards.push(panel);
@@ -154,7 +185,84 @@ function render() {
   ]
     .map(([n, one, many]) => n + " " + (n === 1 ? one : many))
     .join(" · ");
+  layoutEditions(snapshot);
   inspect(pinned);
+  renderNote();
+}
+
+function layoutEditions(snapshot) {
+  get("group-editions").disabled = !snapshots[lastDay]?.copies;
+  get("group-editions").setAttribute("aria-pressed", String(grouped));
+  for (const [id, home] of homes) {
+    const button = buttons.get(id);
+    if (button.parentNode !== home) home.append(button);
+    home.parentElement.hidden = grouped;
+  }
+  for (const branch of branches.values()) branch.details.hidden = true;
+  if (grouped) {
+    for (const group of snapshot.groups) {
+      const branch = branches.get(group.report);
+      branch.details.hidden = false;
+      branch.summary.textContent = group.copies + (group.copies === 1 ? " credited edition" : " credited editions");
+      const editions = group.editions.map(id => sources.get(id))
+        .sort((a, b) => a.day.localeCompare(b.day) || a.pub.localeCompare(b.pub));
+      branch.list.append(...editions.map(s => buttons.get(s.id)));
+    }
+  }
+  get("edition-status").textContent = grouped
+    ? (snapshot.copies ? "Editions are folded under their credited reports." : "No credited editions published by this date.")
+    : "Each edition appears on its publication date.";
+}
+
+get("group-editions").onclick = () => {
+  stop();
+  const motion = !grouped && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const flights = [];
+  if (motion) {
+    for (const group of snapshots[day].groups) {
+      for (const id of group.editions) {
+        const chip = buttons.get(id);
+        const box = chip.getBoundingClientRect();
+        if (box.width && box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth)
+          flights.push({box, target: buttons.get(group.report), label: sources.get(id).pub});
+      }
+    }
+  }
+  grouped = !grouped;
+  layoutEditions(snapshots[day]);
+  remember();
+  for (const {box, target, label} of flights.slice(0, 8)) {
+    const end = target.getBoundingClientRect();
+    const ghost = make("span", label, "edition-flight");
+    ghost.setAttribute("aria-hidden", "true");
+    Object.assign(ghost.style, {left: box.left + "px", top: box.top + "px"});
+    document.body.append(ghost);
+    const animation = ghost.animate([
+      {transform: "translate(0, 0)", opacity: .8},
+      {transform: `translate(${end.left - box.left}px,${end.top - box.top}px) scale(.4)`, opacity: 0},
+    ], {duration: 340, easing: "ease-in"});
+    animation.onfinish = animation.oncancel = () => ghost.remove();
+  }
+};
+
+function renderNote() {
+  const s = sources.get(pinned);
+  const snapshot = snapshots[day];
+  const credit = snapshot.groups.find(g => g.editions.includes(pinned));
+  let sentence = s.note;
+  if (credit) sentence = s.pub + " carries the story credited to " + sources.get(credit.report).pub + ".";
+  const units = (n, one, many = one + "s") => n + " " + (n === 1 ? one : many);
+  showEvidenceNote(get("result-note"), {
+    claim: investigation.title, sentence, selection: "Published through " + formatDay(day, fullDates),
+    citation: {id: s.id, quote: s.excerpt, source: s.pub, url: s.url},
+    coverage: [units(snapshot.total, "source record"), units(snapshot.posts, "original post"),
+      units(snapshot.reporters, "reporting source"), units(snapshot.copies, "credited edition")].join(" · ") + ".",
+    limitation: "This map traces the publications and credits in this sample. It does not establish independent measurements or total reach.",
+  }, id => {
+    pin(id);
+    get("inspector").focus({preventScroll:true});
+    get("inspector").scrollIntoView({block:"nearest"});
+  });
 }
 function inspect(id) {
   active = id;
@@ -213,6 +321,9 @@ newsTimeline = mountTimeline("news", {
   onSelect: (i) => {
     if (i < 0) {
       get("inspector").hidden = true;
+      get("group-editions").disabled = true;
+      showEvidenceNote(get("result-note"), {claim:investigation.title, sentence:"No sources have been recorded in this map.",
+        coverage:"0 reporting sources.", limitation:"No verified origin found in this investigation."});
       return;
     }
     if (newsTimeline) showDay(days[i]);

@@ -8,7 +8,8 @@
       "title": "Allowing AI increased completion time by 19%.",
       "kind": "Observed timing",
       "scope": "16 experienced open-source developers · 246 tasks in familiar repositories · February–June 2025 · primarily Cursor Pro and Claude 3.5/3.7 Sonnet.",
-      "search_scope": "task completion times with early-2025 AI tools among experienced open-source developers working in familiar repositories"
+      "search_scope": "task completion times with early-2025 AI tools among experienced open-source developers working in familiar repositories",
+      "scoped_finding": "In METR’s randomized trial, 16 experienced developers took 19% longer on tasks in familiar repositories when AI was allowed."
     },
     {
       "id": "forecast",
@@ -70,14 +71,18 @@
       "publisher": "arXiv",
       "title": "Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity",
       "url": "https://arxiv.org/abs/2507.09089",
-      "date": "2025-07-25"
+      "date": "2025-07-25",
+      "reporter": "METR study authors",
+      "primary_report": true
     },
     {
       "id": "overview",
       "publisher": "METR",
       "title": "Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity",
       "url": "https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/",
-      "date": "2025-07-10"
+      "date": "2025-07-10",
+      "reporter": "METR study authors",
+      "primary_report": true
     },
     {
       "id": "ars",
@@ -91,14 +96,16 @@
       "publisher": "Reuters",
       "title": "AI slows down some experienced software developers, study finds",
       "url": "https://www.reuters.com/business/ai-slows-down-some-experienced-software-developers-study-finds-2025-07-10/",
-      "date": "2025-07-10"
+      "date": "2025-07-10",
+      "reporter": "Reuters"
     },
     {
       "id": "reprint",
       "publisher": "MarketScreener",
       "title": "AI slows down some experienced software developers, study finds",
       "url": "https://www.marketscreener.com/news/latest/AI-slows-down-some-experienced-software-developers-study-finds-50481020/",
-      "date": "2025-07-10"
+      "date": "2025-07-10",
+      "reporter": "Reuters"
     }
   ],
   "passages": [

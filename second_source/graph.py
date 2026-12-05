@@ -12,6 +12,7 @@ import tempfile
 import relate
 
 from .provenance import clean_excerpt, dismissal_gap, norm, passage_rank
+from .evidence_note import make_note
 from .cloud_storage import checkpoint
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -76,10 +77,20 @@ def edge(db, left, a, kind, right, b):
         raise ValueError(f"Missing or ambiguous {kind} endpoint")
 
 
+def reporting_source(db, doc_id, reporter):
+    node(db, "Publisher", {"id": reporter, "title": reporter})
+    # A newly retrieved byline can replace an earlier publisher fallback.
+    db.execute("MATCH (:Document {id:$doc})-[old:REPORTED_BY]->(p:Publisher) "
+               "WHERE p.id <> $reporter DELETE old", {"doc": doc_id, "reporter": reporter})
+    edge(db, "Document", doc_id, "REPORTED_BY", "Publisher", reporter)
+
+
 def document(db, doc):
     node(db, "Publisher", {"id": doc["publisher"], "title": doc["publisher"]})
     node(db, "Document", doc)
     edge(db, "Document", doc["id"], "PUBLISHED_BY", "Publisher", doc["publisher"])
+    if doc.get("reporter"):
+        reporting_source(db, doc["id"], doc["reporter"])
 
 
 def passage(db, record, publisher, verified=True):
@@ -223,6 +234,18 @@ def research_findings(db, claim, question, candidates, traces):
             next(iter(relevant), None),
         )
         words = trace["words"] if trace else ""
+        expected = {"supported": "supports", "qualified": "qualifies", "contradicted": "contradicts"}.get(run["conclusion"])
+        # A planner can cite a caption on a page that also supplies the actual result.
+        # Improve the quotation only within the already cited document and assessed scope.
+        if expected and not trace:
+            for doc_id in sources:
+                cited_here = [p for p in cited if p["document"] == doc_id]
+                checked = [p for p in passages.values() if p["document"] == doc_id and p.get("verdict") == expected]
+                if cited_here and checked:
+                    best = max(checked, key=lambda p: passage_rank(p["text"], question))
+                    if passage_rank(best["text"], question) > max(passage_rank(p["text"], question) for p in cited_here):
+                        cited.append(best)
+                        run["passages"] = [best["id"], *run["passages"]]
         ranked = sorted(
             cited, key=lambda p: passage_rank(p["text"], question, words), reverse=True
         )
@@ -364,15 +387,21 @@ def view(db, claim, **options):
     branches = rows(db, query("unresolved"), claim=claim)
     gap = rows(db, query("gap"), claim=claim, branches=len(branches))
     investigation = catalog(db, "Investigation")[0]
+    evidence = rows(db, query("live_passage_evidence"), **params)
+    reporting = rows(db, query("reporting_groups"), **params)
+    records = [*passages, *candidates]
+    runs = research_findings(db, claim, selected["title"], records, traces)
+    statements = rows(db, query("statement_counts"), **params)[0]
+    frontier = rows(db, query("frontier"), **params)
     source_map = None
     if investigation["kind"] == "Live":
         source_map = {
             "discoveries": rows(db, query("live_discoveries"), claim=claim),
             "matches": rows(db, query("live_map_passages"), claim=claim),
             "statement_traces": traces,
-            "statement_counts": rows(db, query("statement_counts"), **params)[0],
-            "reporting_groups": rows(db, query("reporting_groups"), claim=claim),
-            "evidence": rows(db, query("live_passage_evidence"), **params),
+            "statement_counts": statements,
+            "reporting_groups": reporting,
+            "evidence": evidence,
             "links": rows(db, query("live_map_links"), claim=claim),
             "attributions": rows(db, query("live_map_attributions"), claim=claim),
         }
@@ -383,6 +412,8 @@ def view(db, claim, **options):
         claim=selected,
         before=before,
         after=after,
+        evidence_note=make_note(selected, params, records, evidence, after, reporting,
+                                runs, traces, statements, frontier),
         paths=rows(db, query("trace"), **params),
         passages=passages,
         unresolved=unresolved,
@@ -391,7 +422,7 @@ def view(db, claim, **options):
         candidates=candidates,
         wording=rows(db, query("wording"), claim=claim),
         gap=gap,
-        frontier=rows(db, query("frontier"), **params),
+        frontier=frontier,
         measurements=rows(
             db,
             query("eligible")
@@ -400,7 +431,7 @@ def view(db, claim, **options):
         ),
         studies=catalog(db, "Study"),
         origins=catalog(db, "Origin"),
-        runs=research_findings(db, claim, selected["title"], [*passages, *candidates], traces),
+        runs=runs,
         related=rows(
             db,
             "MATCH (:Claim {id:$claim})-[:RELATED_TO]->(s) RETURN s.title AS title",

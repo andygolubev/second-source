@@ -32,6 +32,7 @@ from .graph import (
     node,
     passage,
     query,
+    reporting_source,
     research_findings,
     rows,
     transaction,
@@ -208,8 +209,12 @@ def matched_links(quote, page_url):
 
 def record_provenance(db, doc, claim, question, passages, raw="", proposed=None):
     reporter, credit = reporting_credit(doc, raw)
-    node(db, "Publisher", dict(id=reporter, title=reporter))
-    edge(db, "Document", doc["id"], "REPORTED_BY", "Publisher", reporter)
+    if not credit:
+        saved = rows(db, "MATCH (d:Document {id:$id}) WHERE coalesce(d.wire_credit,'') <> '' "
+                     "RETURN d.reporter AS reporter, d.wire_credit AS credit", id=doc["id"])
+        if saved:
+            reporter, credit = saved[0]["reporter"], saved[0]["credit"]
+    reporting_source(db, doc["id"], reporter)
     node(
         db,
         "Document",

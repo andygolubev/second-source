@@ -2,19 +2,20 @@
 
 When five websites report the same finding, who actually measured it? Second Source helps journalists and technical readers trace a claim from a headline to the passage, study or collection behind it. In the METR example, five documents lead to one experiment. Set that study aside and the graph shows what support survives.
 
-**[Open the demo gallery](https://second-source.info/gallery)** · [Watch a real investigation](https://second-source.info/#how-it-works) · [About](https://second-source.info/about) · [Terms of use](https://second-source.info/terms)
+**[Try the 30-second editor challenge](https://second-source.info/editor-challenge)** · [Demo gallery](https://second-source.info/gallery) · [Watch the 96-second walkthrough](https://second-source.info/#how-it-works) · [About](https://second-source.info/about) · [Terms of use](https://second-source.info/terms)
 
 ## Try it in two minutes
 
-1. Open **The Olympic cardboard bed rumor** in the hosted gallery. Choose **Replay**, then select AFP’s Tokyo coverage and Metro’s Paris coverage. Read the quoted passages to compare the manufacturer’s stated reason for choosing cardboard with what athletes demonstrated on camera.
-2. Open **How Apophis came off the risk list**. The 2004, 2013 and 2021 reports address different encounters. Select a timeline card to see its date, outlet and passages.
-3. Click **Download .rl**. The download is the actual Relate database. You can check its five pages and 15 matched passages offline. [Reopen the gallery store](fixtures/gallery/README.md)
+1. Open the editor challenge and select **MarketScreener**. Its Reuters credit explains why two publications lead to the same result. Set aside Reuters, restore **All sources**, then set aside the study. Watch the counts change.
+2. Under **Compare the headlines**, choose **At your job**. Read the exact words in the linked repost and check whether the trial measured the broader claim.
+3. Open **Elmo’s newsroom timeline**. Choose **Group syndicated editions**, expand **22 credited editions** under NPR and select a station. The inspector shows its publication date, passage and byline evidence.
+4. Open either saved live search in **Demo gallery**. **Copy evidence note** carries its finding, source quotation, link and remaining uncertainty. **Download .rl** gives you the database behind the screen.
 
 ## How this entry uses Relate
 
 Second Source uses **embedded Python, single-file mode**. Each investigation has its own persistent Relate database so a reader can download the same graph the browser queried. A passage can cite an earlier passage, report a measurement, or quote a post. Measurements link to studies and to the observations they used. Those links let Cypher group wire copies, count distinct evidence and recompute support when a reader excludes a source. [Schema diagram](openspec/changes/build-second-source/design.md) · [Named queries](queries/)
 
-Judges can inspect a saved live investigation in [gallery-apophis.rl](fixtures/gallery/gallery-apophis.rl), rerun its [page and passage counts](fixtures/gallery/README.md), or reproduce the exclusion in the [METR reference case](#reference-fixtures-for-development). Both work offline. The submission requires a public GitHub repository with the topic `relate` and recommends `relate-neo4j-hackathon`. [Official rules](https://relate.devpost.com/rules) · [Event checklist](https://relate.devpost.com/#requirements) · [Submission guide](docs/demo.md)
+Judges can inspect a saved live investigation in [gallery-apophis.rl](fixtures/gallery/gallery-apophis.rl), rerun its [page and passage counts](fixtures/gallery/README.md), or reproduce the exclusion in the [public METR case](#curated-evidence-cases). Both work offline. The submission requires a public GitHub repository with the topic `relate` and recommends `relate-neo4j-hackathon`. [Official rules](https://relate.devpost.com/rules) · [Event checklist](https://relate.devpost.com/#requirements) · [Submission guide](docs/demo.md)
 
 ### What we used
 
@@ -30,7 +31,7 @@ Codex assisted with design, implementation, source inspection, tests and documen
 
 ## Run locally
 
-From the checkout, run **`make demo`** with Python 3.11+ and uv, or **`make docker-demo`** with Docker Compose and make. Open the [local gallery](http://127.0.0.1:8765/gallery). Both gallery investigations were created by the app and open without credentials or paid calls. To run a new investigation with your own keys, follow the [live research setup](#opt-in-to-live-research). Stop with `make stop` or `make docker-stop` respectively.
+From the checkout, run **`make demo`** with Python 3.11+ and uv, or **`make docker-demo`** with Docker Compose and make. Open the [local editor challenge](http://127.0.0.1:8765/editor-challenge) or the [saved gallery](http://127.0.0.1:8765/gallery). Both gallery investigations were created by the app and open without credentials or paid calls. To run a new investigation with your own keys, follow the [live research setup](#opt-in-to-live-research). Stop with `make stop` or `make docker-stop` respectively.
 
 | Story | What to do on the map |
 | --- | --- |
@@ -41,9 +42,9 @@ The gallery previews count distinct pages across the whole investigation, includ
 
 For a new live search, configure the two local key files and run `make live` as described below. The native data directory starts empty. To clear the saved menu later, run `make stop`, `make reset-cases`, then `make live` (or `make demo`). The reset moves the case stores into a dated subdirectory of `data/archive/` and prints the location. To restore one, stop the server and move its original `.rl` file back to `data/`.
 
-## Reference fixtures for development
+## Curated evidence cases
 
-The original curated and synthetic graphs are available to the CLI and test suite. To use their old reader URLs on a native development server, start it with `SECOND_SOURCE_REFERENCE_FIXTURES=1 make demo` and open the [METR evidence reader](http://127.0.0.1:8765/?case=metr).
+The [editor challenge](https://second-source.info/editor-challenge), [METR evidence reader](https://second-source.info/?case=metr), quote-post case and [Elmo newsroom timeline](https://second-source.info/?case=elmo) read packaged stores. They work in the ordinary demo without keys. Gallery entries are saved runs of the live workflow. The investigations menu lists user-created runs.
 
 **Click MarketScreener in Evidence paths.** Its passage inspector shows the Reuters attribution. Under **Set aside**, choose **Publisher → Reuters**, restore the baseline, then choose **Study → METR early-2025 trial**.
 
@@ -55,9 +56,11 @@ The original curated and synthetic graphs are available to the CLI and test suit
 
 MarketScreener remains a reporting document when Reuters is excluded. Its route through the wire disappears. Ars Technica, the authors’ overview and the paper still reach the measured result. Setting aside the study removes that result from every path. Each comparison is a read-only query.
 
-Switch **Finding** to **Retrospective estimate** for the participants’ 20% estimate or **Pre-task forecast** for their 24% prediction. Below the graph, inspect dependent claims, search the full-text passage index, or open the graph’s suggested search for separate observations. Open [the synthetic fixture](http://127.0.0.1:8765/?case=synthetic) for distinct analyses of shared data, a replication, a scope mismatch and a citation cycle.
+Switch **Finding** to **Retrospective estimate** for the participants’ 20% estimate or **Pre-task forecast** for their 24% prediction. Below the graph, inspect dependent claims, search the full-text passage index, or open the graph’s suggested search for separate observations. For development, `SECOND_SOURCE_REFERENCE_FIXTURES=1 make demo` also exposes [the synthetic fixture](http://127.0.0.1:8765/?case=synthetic) for distinct analyses of shared data, a replication, a scope mismatch and a citation cycle.
 
 **Social example.** Open [the Bluesky quote-post trail](http://127.0.0.1:8765/?case=social) or choose **Explore a quote-post trail**. Compare two public posts that embed the same METR announcement. Selecting a branch highlights the changed words and shows the evidence for that version of the claim. The prepared example works offline. [Provenance](docs/sources.md#bluesky-quote-posts) · [Relate traversal](queries/wording.cypher)
+
+The evidence note distinguishes matched documents, reporting sources and verified measurement origins. An explicit wire credit groups its editions. A page without a recorded credit uses its publisher. The METR team’s overview and paper have the same four authors. Source exclusions change eligible paths while the underlying publication record remains inspectable. The note labels archive-only confirmation and interrupted searches. The on-screen citation opens the exact passage used. [Source ledger](docs/sources.md) · [Credit query](queries/reporting_groups.cypher)
 
 ## Reproduce an answer
 
@@ -68,9 +71,9 @@ uv run --frozen python -m second_source.cli news fixtures/elmo.rl
 uv run --frozen python -m second_source.cli inspect fixtures/metr.rl timing
 ```
 
-`make seed` rebuilds the packaged stores from annotated JSON. The prepared fixtures are read directly from the package in reference mode. Docker uses the named `investigations` volume. Live cases appear in **Open investigations** after restart. Use `make stop` for native mode or `make docker-stop` for Compose. Both preserve investigations.
+`make seed` rebuilds the packaged stores from annotated JSON. Public curated cases read directly from the package. Docker uses the named `investigations` volume. Live cases appear in **Open investigations** after restart. Use `make stop` for native mode or `make docker-stop` for Compose. Both preserve investigations.
 
-The Twitter/X maps use `CITES_POST` for a report’s explicit reference and `REPUBLISHES` for an edition’s documented credit. Relate counts documents per day, groups editions by credited report and traces upstream sources. The JSON endpoint is `/api/<case>/view`; the same graph powers the reference reader. The counts describe the selected sample. [Source records](fixtures/elmo.json) · [Star-photo records](fixtures/star.json) · [Edition query](queries/news_editions.cypher)
+The Twitter/X maps use `CITES_POST` for a report’s explicit reference and `REPUBLISHES` for an edition’s documented credit. Relate counts documents per day, groups editions by credited report and traces upstream sources. The JSON endpoint is `/api/<case>/view`; the same graph powers the timeline and its dated edition groups. The counts describe the selected sample. [Source records](fixtures/elmo.json) · [Star-photo records](fixtures/star.json) · [Edition query](queries/news_editions.cypher)
 
 Relate traverses passage attribution, groups measurements and collections using distinct IDs, filters entire paths for exclusions, traces dependencies in reverse and retrieves indexed passages. The browser arranges the returned paths. A display limit of ten paths is independent of the aggregate queries. Attribution traversal covers six hops, with a frontier warning where a seventh exists. [Named queries](queries/) · [Schema and semantics](openspec/changes/build-second-source/design.md)
 
@@ -133,11 +136,11 @@ Set the repository secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` fo
 | --- | --- |
 | `make test` | Counting, exclusions, synthetic cases, imports, review, provider contracts, failure recovery and credentials |
 | `make verify` | Tests, isolated persistent database experiment and packaged-store query |
-| `make browser` | Keyboard trace, exclusions, claim switch, research prompt and export/reopen in Chromium |
+| `make browser` | Desktop and mobile challenge, keyboard and no-script exclusions, clipboard fallback, grouped editions, research, film playback and export/reopen in Chromium |
 | `make benchmark` | 120-document synthetic traversal, timings and EXPLAIN |
 | `openspec validate build-second-source --strict` | Change artifacts with OpenSpec 2.1.1 |
 
-For browser checks, install Chromium with `uv run --group browser playwright install chromium`, or set `BROWSER_PATH` to a compatible Chromium/Brave executable. [Verification record](openspec/changes/build-second-source/verification.md)
+For browser checks, install Chromium with `uv run --group browser playwright install chromium`, or set `BROWSER_PATH` to a compatible Chromium/Brave executable. [Editor challenge checks](openspec/changes/deliver-editor-challenge/verification.md) · [Core verification record](openspec/changes/build-second-source/verification.md)
 
 ## Troubleshooting
 

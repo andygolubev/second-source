@@ -124,6 +124,10 @@ class SourceTraceTests(unittest.TestCase):
         self.assertIn("one supporting document", run["stop_reason"])
         self.assertIn("yet to verify", run["stop_reason"])
         self.assertNotIn("independent", run["stop_reason"])
+        note = data["evidence_note"]
+        self.assertEqual((note["documents"], note["reporting_sources"]), (1, 1))
+        self.assertIn(DEMAND, note["citation"]["quote"])
+        self.assertIn("yet to be verified", note["limitation"])
         self.assertIn(DEMAND, searches[1]["query"])
         self.assertIn("Donald Trump", searches[1]["query"])
         self.assertIn("August 7", searches[1]["query"])
@@ -210,6 +214,7 @@ class SourceTraceTests(unittest.TestCase):
         )
         self.assertIn(trace["evidence_passage"], run["passages"])
         self.assertIn("Direct verification remains open", run["stop_reason"])
+        self.assertIn("archive", data["evidence_note"]["limitation"])
         self.assertEqual(len(data["source_map"]["reporting_groups"]), 1)
         self.assertEqual(
             data["source_map"]["statement_counts"], {"statements": 1, "direct": 0}
@@ -238,6 +243,8 @@ class SourceTraceTests(unittest.TestCase):
             (run["cited_documents"], run["reporting_sources"]), (2, ["Reuters"])
         )
         self.assertEqual(len(data["source_map"]["reporting_groups"][0]["documents"]), 2)
+        self.assertEqual(data["evidence_note"]["reporting_sources"], 1)
+        self.assertEqual(data["evidence_note"]["documents"], 2)
         self.assertIn("credit one reporting source", run["stop_reason"])
         self.assertEqual(
             reporting_credit(dict(url=COPY), "Another outlet cited Reuters yesterday.")[
@@ -251,6 +258,7 @@ class SourceTraceTests(unittest.TestCase):
             question="Intel fired Lip-Bu Tan on August 7, 2025."
         )
         self.assertEqual(data["runs"][0]["conclusion"], "inconclusive")
+        self.assertIn("do not establish", data["evidence_note"]["sentence"])
         self.assertTrue(
             all(p["passage"]["verdict"] == "insufficient" for p in data["candidates"])
         )

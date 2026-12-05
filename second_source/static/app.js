@@ -55,6 +55,7 @@ async function refresh() {
   document.body.classList.toggle("live-reader", liveCase);
   $("prepared-reader").hidden = $("metrics").hidden = liveCase;
   for (const [id, mapHome, preparedHome] of [
+    ["result-note", "map-note-slot", "prepared-note-slot"],
     ["evidence-controls", "map-controls", "prepared-controls"],
     ["export", "map-actions", "evidence-controls"],
     ["passage-lookup", "map-lookup", "prepared-lookup"],
@@ -100,12 +101,13 @@ async function refresh() {
       return cell;
     }),
   );
+  const selectable = [...data.passages, ...data.candidates];
   const ex = $("exclude");
   ex.replaceChildren(option("", "Nothing excluded"));
   group(
     ex,
     "Publisher",
-    [...new Set(data.passages.map((r) => r.source.publisher))].map((p) => [
+    [...new Set(selectable.map((r) => r.source.publisher))].map((p) => [
       p,
       p,
     ]),
@@ -116,7 +118,7 @@ async function refresh() {
     "Document",
     Array.from(
       new Map(
-        data.passages.map((r) => [
+        selectable.map((r) => [
           r.source.id,
           r.source.publisher + " · " + r.source.title,
         ]),
@@ -133,7 +135,7 @@ async function refresh() {
   ex.value = state.exclude;
   ex.disabled = false;
   $("claim").parentElement.hidden = liveCase && data.claims.length === 1;
-  ex.parentElement.hidden = liveCase && !data.before.documents && !state.exclude;
+  ex.parentElement.hidden = liveCase && !selectable.length && !state.exclude;
   $("evidence-controls").hidden = liveCase && $("claim").parentElement.hidden && ex.parentElement.hidden;
   $("restore").hidden = !state.exclude;
   $("export").href = api("export");
@@ -160,6 +162,11 @@ async function refresh() {
   for (const path of data.unresolved_paths)
     issues.append(el("p", path.reason + " · " + path.passages.join(" → ")));
   renderLiveMap(data);
+  showEvidenceNote($("result-note"), data.evidence_note, liveCase ? openLivePassage : id => {
+    mark(id);
+    $("inspector").focus({preventScroll:true});
+    $("inspector").scrollIntoView({block:"nearest"});
+  });
   renderWording();
   for (const s of data.related)
     issues.append(el("p", "Related study with different scope · " + s.title));

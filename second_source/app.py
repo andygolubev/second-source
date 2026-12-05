@@ -8,7 +8,7 @@ from pathlib import Path
 
 from flask import Flask, abort, jsonify, redirect, render_template, request, send_file
 from .news import NEWS_CASES, news_view
-from .graph import ROOT, LOCK, SEEDS, connection, view, catalog, dependents, rows, query
+from .graph import ROOT, LOCK, SEEDS, connection, view, catalog, dependents, filters, rows, query
 
 
 GALLERY = {
@@ -32,8 +32,8 @@ def create_app(directory=None, live=False, *, reference_fixtures=None):
     data.mkdir(parents=True, exist_ok=True)
     if reference_fixtures is None:
         reference_fixtures = os.environ.get("SECOND_SOURCE_REFERENCE_FIXTURES") == "1"
-    news_cases = NEWS_CASES if reference_fixtures else ()
-    evidence_cases = SEEDS if reference_fixtures else ()
+    news_cases = NEWS_CASES if reference_fixtures else ("elmo",)
+    evidence_cases = SEEDS if reference_fixtures else ("metr", "social")
     live_pattern = re.compile(r"live-[0-9a-f]{32}")
 
     def store(case, *, include_news=False):
@@ -43,7 +43,7 @@ def create_app(directory=None, live=False, *, reference_fixtures=None):
         if case in GALLERY_CASES:
             path = ROOT / "fixtures" / "gallery" / (case + ".rl")
         elif case in prepared:
-            path = data / (case + ".rl")
+            path = (data if reference_fixtures else ROOT / "fixtures") / (case + ".rl")
             if not path.is_file():
                 path = ROOT / "fixtures" / (case + ".rl")
         elif live_pattern.fullmatch(case):
@@ -68,7 +68,8 @@ def create_app(directory=None, live=False, *, reference_fixtures=None):
         if not case:
             return render_template("start.html", live_enabled=live)
         if case in news_cases:
-            return render_template("news.html", case=case, source_map=map_data(case), live_enabled=live)
+            return render_template("news.html", case=case, source_map=map_data(case), live_enabled=live,
+                                   reference_fixtures=reference_fixtures)
         saved = live_pattern.fullmatch(case) and (data / (case + ".rl")).is_file()
         if not saved and case not in GALLERY_CASES and case not in evidence_cases:
             return redirect("/")
@@ -104,6 +105,32 @@ def create_app(directory=None, live=False, *, reference_fixtures=None):
                 "dates": days, "stops": [(d - days[0]).days * 100 / (span or 1) for d in days],
             })
         return render_template("start.html", examples=examples, live_enabled=live)
+
+    @app.get("/editor-challenge")
+    def editor_challenge():
+        aside = request.args.get("aside", "all")
+        headline = request.args.get("headline", "study")
+        exclusions = {"all": {}, "reuters": {"publishers": ["Reuters"]}, "study": {"studies": ["trial"]}}
+        if aside not in exclusions or headline not in ("study", "job"):
+            abort(404)
+        passage = request.args.get("passage", "reprint-timing")
+        with connection(store("metr"), read_only=True) as db:
+            timing = view(db, "timing", **exclusions[aside])
+            params = filters("timing", **exclusions[aside])
+            eligible = {r["id"] for r in rows(db, query("supported"), **params)}
+            selection = rows(db, query("trace"), **dict(params, passage=passage, limit=1))
+        with connection(store("social"), read_only=True) as db:
+            wording = view(db, headline)
+        sources = sorted(timing["passages"], key=lambda row: (row["source"]["date"], row["source"]["publisher"]))
+        by_id = {r["passage"]["id"]: r for r in sources}
+        if passage not in by_id:
+            abort(404)
+        return render_template(
+            "challenge.html", live_enabled=live, timing=timing, aside=aside,
+            sources=sources, by_id=by_id, selected=by_id[passage], passage=passage, eligible=eligible,
+            path=next(iter(selection), None),
+            wording=wording, headline=headline, change=next(e for e in wording["wording"] if e["claim"] == headline),
+        )
 
     @app.get("/api/cases")
     def cases():

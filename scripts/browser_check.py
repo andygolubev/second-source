@@ -10,6 +10,7 @@ from unittest.mock import patch
 from wsgiref.simple_server import make_server
 from werkzeug.serving import make_server as threaded_server
 from playwright.sync_api import sync_playwright, expect
+from scripts.editor_browser import check_editor
 from second_source.app import create_app
 from second_source.graph import connection, counts, filters
 from second_source.live import ResearchError
@@ -273,10 +274,10 @@ def main():
         page.get_by_role("button", name="Replay").click()
         expect(page.locator(".copy:visible")).to_have_count(0)
         expect(page.locator(".copy:visible")).to_have_count(10, timeout=10_000)
-        page.get_by_role("button", name="Aug 3", exact=False).click()
+        page.locator("#news-board .timeline-stop", has_text="Aug 3").click()
         expect(page.locator("[data-kind=report]:visible")).to_have_count(0)
         expect(page.locator("[data-kind=tweet]:visible")).to_have_count(3)
-        page.get_by_role("button", name="Aug 6", exact=False).click()
+        page.locator("#news-board .timeline-stop", has_text="Aug 6").click()
         page.locator("[data-kind=tweet]:visible").first.hover()
         expect(page.locator("#tip")).to_be_visible()
         page.locator("#title").hover()
@@ -448,6 +449,7 @@ def main():
         expect(page.locator("#news-timeline")).to_have_count(0)
         assert "case=metr" not in page.url
         assert not errors, errors
+        check_editor(browser, f"http://127.0.0.1:{server.server_port}")
         check_live_launch(browser)
         browser.close()
         server.shutdown()

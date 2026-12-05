@@ -98,9 +98,26 @@ def terms(s):
     }
 
 
+_NUMBER_WORDS = dict(zip("zero one two three four five six seven eight nine ten eleven twelve".split(),
+                         map(str, range(13))))
+_QUANTITY = re.compile(
+    r"\b(\d+(?:\.\d+)?|" + "|".join(_NUMBER_WORDS) + r")[\s-]*"
+    r"(%|percent(?:age)?\b|(?:kilo|centi|milli)?(?:metres?|meters?)\b|"
+    r"years?\b|months?\b|days?\b|hours?\b|minutes?\b|seconds?\b|miles?\b|kilograms?\b)"
+)
+
+
+def quantities(text):
+    units = set()
+    for value, unit in _QUANTITY.findall(text.casefold()):
+        unit = unit.replace("metre", "meter").removesuffix("s")
+        units.add((_NUMBER_WORDS.get(value, value), "%" if unit.startswith("percent") else unit))
+    return units
+
+
 def passage_rank(text, claim, words=""):
     direct = bool(words and norm(words).casefold() in norm(text).casefold())
-    return direct, len(terms(text) & terms(claim)), -len(text)
+    return direct, len(quantities(text) & quantities(claim)), len(terms(text) & terms(claim)), -len(text)
 
 
 def attribution(text, context, proposed=None):

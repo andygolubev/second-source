@@ -1,4 +1,5 @@
 {% from 'timeline.html' import timeline %}
+{% from 'evidence-note.html' import evidence_note %}
 <!doctype html>
 <html lang="en">
   <head>
@@ -11,6 +12,8 @@
     <link rel="stylesheet" href="/static/timeline.css" />
     <link rel="stylesheet" href="/static/reader.css" />
     <script src="/static/reader.js" defer></script>
+    <link rel="stylesheet" href="/static/evidence-note.css">
+    <script src="/static/evidence-note.js" defer></script>
     <script src="/static/timeline.js" defer></script>
     <script src="/static/live-map.js" defer></script>
     <script src="/static/app.js" defer></script>
@@ -26,6 +29,7 @@
           <button class="primary" id="new">
             <b aria-hidden="true">+</b> New investigation
           </button>
+          <a href="/editor-challenge">Editor challenge</a>
           <a href="/gallery">Demo gallery</a>
           {% if not live_reader %}<a href="/?case=social" id="social-example">Explore a quote-post trail ↗</a>{% endif %}
         </nav>
@@ -81,6 +85,7 @@
 
         </div>
         <div id="map-controls"></div>
+        <div id="map-note-slot"></div>
         <div id="live-map-chart">
           {{ timeline('live-map', 'Published timeline') }}
           <div id="live-map-layout">
@@ -135,6 +140,7 @@
             >
           </div>
         </div>
+        <div id="prepared-note-slot">{{ evidence_note() }}</div>
         <div class="workspace" id="evidence-workspace">
           <article class="panel paths">
             <div class="sectionhead">
@@ -165,7 +171,7 @@
               <ol id="path-list"></ol>
             </details>
           </article>
-          <aside class="panel inspector" id="inspector">
+          <aside class="panel inspector" id="inspector" tabindex="-1" aria-label="Passage inspector">
             <div id="inspection-kind" class="eyebrow inspector-label">
               Passage inspector
             </div>

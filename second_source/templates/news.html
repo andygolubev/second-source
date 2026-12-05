@@ -1,4 +1,5 @@
 {% from 'timeline.html' import timeline %}
+{% from 'evidence-note.html' import evidence_note %}
 <!doctype html>
 <html lang="en">
   <head>
@@ -9,6 +10,8 @@
     <link rel="stylesheet" href="/static/news.css" />
     <link rel="stylesheet" href="/static/timeline.css" />
     <link rel="stylesheet" href="/static/reader.css" />
+    <link rel="stylesheet" href="/static/evidence-note.css">
+    <script src="/static/evidence-note.js" defer></script>
     <script src="/static/reader.js" defer></script>
     <script src="/static/timeline.js" defer></script>
     <script src="/static/news.js" defer></script>
@@ -33,14 +36,15 @@
           aria-current="{{ 'page' if case == 'elmo' else 'false' }}"
           >Elmo’s check-in</a
         >
-        <a
+        {% if reference_fixtures %}<a
           class="tab"
           href="/?case=star"
           id="star"
           aria-current="{{ 'page' if case == 'star' else 'false' }}"
           >The chorizo star</a
-        >
-        <a class="nav-link" href="/?case=metr">Evidence investigations</a>
+        >{% endif %}
+        <a class="nav-link" href="/editor-challenge">Editor challenge</a>
+        <a class="nav-link" href="/gallery">Demo gallery</a>
       </nav>
       <h1 id="title" tabindex="-1">
         {{ source_map.investigation.headline }}
@@ -54,10 +58,12 @@
               <p class="map-guide" id="map-guide"></p></div>
             <span class="stats" id="stats"></span>
           </div>
+          <div class="group-tools"><button type="button" id="group-editions" aria-pressed="false" aria-controls="news-board">Group syndicated editions</button>
+            <span id="edition-status" role="status"></span></div>
           {{ timeline('news', 'Publication timeline') }}
           <div id="tip" class="tip" hidden></div>
         </section>
-        <aside id="inspector">
+        <aside id="inspector" tabindex="-1" aria-label="Source details">
           <div class="brow">Source details</div>
           <span class="pill" id="pill"></span
           ><strong class="name" id="name"></strong
@@ -77,6 +83,7 @@
           </div>
         </aside>
       </div>
+      {{ evidence_note() }}
       <footer>
         <details>
           <summary>How the links were checked</summary>
@@ -86,7 +93,7 @@
             carries the credited story. The NPR pages name the reporter and
             identify the same NPR article as canonical. The CNN pages carry
             The-CNN-Wire credit and share the lead. Edition pages can contain
-            inherited tweet embeds. Editions are grouped by publication day and by the story they carry.
+            inherited tweet embeds. Group editions to see every credited copy under its report, with its publication date.
           </p>
           <p>
             Dates use the publication day shown by each source. Items on the

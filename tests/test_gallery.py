@@ -19,7 +19,10 @@ class GalleryTests(unittest.TestCase):
                 self.assertIn(b"New investigation", home.data)
                 self.assertNotIn(b'id="live-map"', home.data)
                 self.assertEqual(client.get("/api/cases").json["cases"], [])
-                for retired in ("elmo", "star", "metr", "social", "synthetic", "live-" + "a" * 32):
+                for public in ("elmo", "metr", "social"):
+                    self.assertEqual(client.get("/?case=" + public).status_code, 200)
+                    self.assertEqual(client.get(f"/api/{public}/view").status_code, 200)
+                for retired in ("star", "synthetic", "live-" + "a" * 32):
                     self.assertEqual(client.get("/?case=" + retired).location, "/")
                     self.assertEqual(client.get(f"/api/{retired}/view").status_code, 404)
                 gallery = client.get("/gallery")

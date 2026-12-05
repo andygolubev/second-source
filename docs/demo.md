@@ -19,20 +19,29 @@ Each investigation is a persistent Relate database. Named, parameterized Cypher 
 | Devpost link | Destination |
 | --- | --- |
 | Repository | [andygolubev/second-source](https://github.com/andygolubev/second-source) |
-| Working demo | [Hosted gallery](https://second-source.info/gallery) |
+| Working demo | [Editor challenge](https://second-source.info/editor-challenge) · [Saved gallery](https://second-source.info/gallery) |
 | Live research | [New investigation](https://second-source.info/?new=1) |
 | Narrated product demo | [Watch with English captions](https://second-source.info/#how-it-works) · [MP4](../second_source/static/media/how-it-works.mp4) |
 | Graph and exclusion walkthrough | [Captioned MP4](second-source-demo.mp4) |
-| Inspectable database | [Download the Apophis investigation](https://second-source.info/api/gallery-apophis/export) |
+| Inspectable database | [Download the timing case](https://second-source.info/api/metr/export) · [Download the Apophis investigation](https://second-source.info/api/gallery-apophis/export) |
 | Judge setup and model IDs | [Local startup](../README.md#run-locally) · [Live provider setup](../README.md#opt-in-to-live-research) |
 
 ## Narrated product demo
 
-The recording starts a new Eiffel Tower investigation on the public site. It shows web discovery, page retrieval and passage assessment, then opens the Xinhua passage reporting the change to 330 metres. All three matches came from one page. The second half opens the saved Olympic case, replays its published timeline, inspects AFP’s reporting and downloads the Relate file. The video edits the waiting time. Kokoro-82M generated its English narration locally using the `af_heart` voice. [Recorded search](https://second-source.info/?case=live-4ada95da41b4ae9f3a1f6ee644cdee8c&claim=claim#live-map) · [Voice model](https://huggingface.co/hexgrad/Kokoro-82M)
+The 96-second film opens with the editor challenge. The live segment records a new search on the hosted site. It returned three passages from one Xinhua page. The evidence note selects the passage about the six-metre increase to 330 metres. English captions are available in the player and MP4. Playwright recorded the UI, Kokoro generated the voiceover and FFmpeg edited the waiting time. [Recorded live investigation](https://second-source.info/?case=live-6d5915c4dfb4afbad74bd9e2faf84996&claim=claim#live-map) · [Voice model](https://huggingface.co/hexgrad/Kokoro-82M)
+
+| Time | On screen |
+| --- | --- |
+| 0–16s | “My editor asked for a second source. I found five links. Did I do my job?” Follow the MarketScreener edition to its Reuters credit. |
+| 16–36s | Set aside Reuters, restore the baseline, then set aside the trial. Read the graph’s counts for each selection. |
+| 36–47s | Compare the study announcement with the broader quote-post. Inspect the change from task time to job performance. |
+| 47–57s | Group 22 syndicated editions under NPR. Expand the list and inspect a station’s source. |
+| 57–77s | Start the Eiffel Tower search. Follow retrieval and passage assessment, copy the evidence note, then open its exact passage. |
+| 77–96s | Open a saved gallery investigation, replay the timeline, download the timing case and reproduce the answer from the file. |
 
 ## Graph and exclusion walkthrough
 
-The 95-second recording opens with the hosted gallery and its saved live search. The second uses the local reference fixture and a real download. To open that fixture, stop the native reader, run `SECOND_SOURCE_REFERENCE_FIXTURES=1 make demo` and open the [local METR reader](http://127.0.0.1:8765/?case=metr).
+The 95-second recording opens with the hosted gallery and its saved live search. The second uses the local reference fixture and a real download. Run `make demo` and open the [local METR reader](http://127.0.0.1:8765/?case=metr).
 
 | Time | On screen |
 | --- | --- |
@@ -44,7 +53,7 @@ The 95-second recording opens with the hosted gallery and its saved live search.
 
 ## METR walkthrough for the reference reader
 
-Start with `SECOND_SOURCE_REFERENCE_FIXTURES=1 make demo` and open `/?case=metr`.
+Start with `make demo` and open `/?case=metr`.
 
 | Time | Action and narration |
 | --- | --- |

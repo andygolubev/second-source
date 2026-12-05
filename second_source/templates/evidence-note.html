@@ -1,0 +1,17 @@
+{% macro evidence_note(note=none, key='result') -%}
+<article class="evidence-note" id="{{ key }}-note" data-note data-claim="{{ note.claim if note else '' }}"{% if not note %} hidden{% endif %} aria-labelledby="{{ key }}-note-title">
+  <div class="en-top"><h3 id="{{ key }}-note-title">Evidence note</h3>
+    <button type="button" data-copy hidden>Copy evidence note</button></div>
+  <p class="en-selection" data-selection{% if not note or not note.selection %} hidden{% endif %}>{{ note.selection if note else '' }}</p>
+  <p class="en-sentence" data-sentence>{{ note.sentence if note else '' }}</p>
+  <div class="en-cite" data-citation{% if not note or not note.citation %} hidden{% endif %}>
+    <blockquote data-quote>{{ note.citation.quote if note and note.citation else '' }}</blockquote>
+    <a data-source {% if note and note.citation %}href="{{ note.citation.url }}"{% endif %} target="_blank" rel="noopener noreferrer">{{ note.citation.source if note and note.citation else '' }}</a>
+    <button type="button" data-inspect hidden>Show passage on map</button>
+  </div>
+  <p class="en-coverage" data-coverage>{{ note.coverage if note else '' }}</p>
+  <p class="en-limit" data-limitation>{{ note.limitation if note else '' }}</p>
+  <p class="en-status" data-copy-status role="status"></p>
+  <label data-fallback hidden>Select and copy this note<textarea rows="6" readonly></textarea></label>
+</article>
+{%- endmacro %}

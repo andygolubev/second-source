@@ -108,7 +108,7 @@ function renderLiveMap(investigation) {
   };
   const runs = investigation.runs;
   const stop = $("search-stop");
-  stop.hidden = !runs[0]?.stop_reason;
+  stop.hidden = !runs[0]?.stop_reason || Boolean(state.exclude);
   stop.replaceChildren();
   if (!stop.hidden) {
     const run = runs[0];
