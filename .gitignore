@@ -1,4 +1,8 @@
 /.auth/
+node_modules/
+.wrangler/
+.dev.vars
+.dev.vars.*
 /.venv/
 /data/
 __pycache__/

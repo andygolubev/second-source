@@ -12,6 +12,7 @@ import tempfile
 import relate
 
 from .provenance import clean_excerpt, dismissal_gap, norm, passage_rank
+from .cloud_storage import checkpoint
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCK = RLock()
@@ -26,6 +27,8 @@ def connection(path, *, read_only=False):
             yield db
         finally:
             db.close()
+            if not read_only:
+                checkpoint(path)
 
 
 @contextmanager
@@ -156,7 +159,9 @@ def build(path, case, importer=ingest):
         tmp = Path(d) / "case.rl"
         with connection(tmp) as db:
             importer(db, case)
-        os.replace(tmp, path)
+        with LOCK:
+            os.replace(tmp, path)
+            checkpoint(path)
 
 
 def fixture(name):

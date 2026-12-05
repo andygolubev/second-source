@@ -1,5 +1,8 @@
 .auth
 .auth/**
+**/node_modules
+**/.wrangler
+**/.dev.vars*
 .git
 .venv
 data

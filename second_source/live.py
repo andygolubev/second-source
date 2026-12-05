@@ -19,6 +19,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from flask import abort, jsonify, request
 
 from .assessment import assess, excerpt_choices, judge_model, norm
+from .cloud_storage import checkpoint
 from .graph import (
     LOCK,
     build,
@@ -1206,7 +1207,9 @@ def register_live(app, data, store, live):
                                 "MATCH (i:Investigation) SET i.id=$id, i.kind='Live', i.title=$title",
                                 dict(id=target, title="Research · " + q[:65]),
                             )
-                        os.replace(copy, data / (target + ".rl"))
+                        destination = data / (target + ".rl")
+                        os.replace(copy, destination)
+                        checkpoint(destination)
             elif not (data / (target + ".rl")).exists():
                 case = dict(
                     id=target,

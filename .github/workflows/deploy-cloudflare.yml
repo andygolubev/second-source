@@ -1,0 +1,52 @@
+name: Deploy to Cloudflare
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: second-source-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: https://second-source.andygolubev.workers.dev/
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          persist-credentials: false
+      - name: Test the deployment action
+        run: node --test .github/actions/deploy-cloudflare/release.test.mjs
+      - name: Test the production image and Relate
+        run: |
+          docker build --tag second-source-ci .
+          docker run --rm \
+            -v "$PWD/tests:/app/tests:ro" -v "$PWD/scripts:/app/scripts:ro" \
+            second-source-ci /app/.venv/bin/python -m unittest discover -s tests -v
+          docker run --rm -v "$PWD/scripts:/app/scripts:ro" second-source-ci \
+            /app/.venv/bin/python -m scripts.experiment
+      - name: Deploy Worker and container
+        uses: ./.github/actions/deploy-cloudflare
+        with:
+          account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Verify the public gallery through Relate
+        shell: bash
+        run: |
+          for attempt in {1..24}; do
+            if curl --silent --show-error --fail --max-time 30 \
+                https://second-source.andygolubev.workers.dev/api/gallery-apophis/view \
+                | jq -se 'length == 1 and (.[0].source_map.matches | length) > 0 and (.[0].claim.title | type == "string")' >/dev/null; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::The deployed Worker did not return the expected investigation."
+          exit 1

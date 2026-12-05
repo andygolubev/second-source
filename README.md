@@ -8,6 +8,14 @@ Run `make demo` with Python 3.11+ and uv, or `make docker-demo` with Docker Comp
 
 Start in the [demo gallery](http://127.0.0.1:8765/gallery). Both examples are exports of real Second Source investigations and open offline.
 
+## Deploy with GitHub Actions
+
+The **Deploy to Cloudflare** workflow calls the Cloudflare REST API to publish the Python app and its native Relate engine. The account needs **Workers Paid** for Containers and **R2** enabled for persistent investigations. The action reuses the bound bucket or creates `second-source-investigations` on first deployment. The container restores its saved investigations before serving traffic. [Production site](https://second-source.andygolubev.workers.dev/) · [Worker upload API](https://developers.cloudflare.com/api/resources/workers/subresources/scripts/methods/update/) · [Cloudflare Containers](https://developers.cloudflare.com/containers/)
+
+1. In **GitHub → repository Settings → Secrets and variables → Actions → Repository secrets**, set `CLOUDFLARE_ACCOUNT_ID` to `df6799efce97f722a2613e4b175f5ce8` and `CLOUDFLARE_API_TOKEN` to a token scoped to that account. Use Cloudflare’s **Edit Cloudflare Workers** template and include **Containers Edit** and **Workers R2 Storage Edit** for image deployment and bucket provisioning. [GitHub Actions authentication](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/) · [Cloudflare token permissions](https://developers.cloudflare.com/fundamentals/api/reference/permissions/)
+2. To enable **New investigation**, open **Cloudflare → Workers & Pages → second-source → Settings → Variables and Secrets**. Add `TAVILY_API_KEY` and `NEBIUS_TOKEN_FACTORY_API_KEY`, both with type **Secret**. Choose **Deploy** to apply the settings. The app uses them for live searches launched by visitors. The gallery works with just the deployment credentials. [Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
+3. Once the workflow is on `main`, open **GitHub → Actions → Deploy to Cloudflare → Run workflow**, select **main**, and run it. The job builds and tests the container, deploys the Worker, and verifies that the public endpoint returns a real gallery graph. Subsequent releases use the same manual action. [Workflow](.github/workflows/deploy-cloudflare.yml)
+
 | Story | What to do on the map |
 | --- | --- |
 | **The Olympic cardboard bed rumor** | Click **Replay**. Read AFP’s Tokyo fact-check, then open Metro’s Paris coverage to see how athletes responded when the same claim resurfaced three years later. Five publishers, 15 matched passages. |

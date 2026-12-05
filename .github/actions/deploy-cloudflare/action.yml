@@ -1,0 +1,12 @@
+name: Deploy Second Source
+description: Publish the tested Docker image and Worker modules through the Cloudflare API.
+inputs:
+  account-id:
+    description: Cloudflare account that owns second-source
+    required: true
+  api-token:
+    description: Cloudflare deployment API token
+    required: true
+runs:
+  using: node24
+  main: main.mjs

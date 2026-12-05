@@ -165,8 +165,14 @@ def create_app(directory=None, live=False, *, reference_fixtures=None):
 if __name__ == "__main__":
     from waitress import serve
 
+    live = os.environ.get("SECOND_SOURCE_LIVE") == "1"
+    if os.environ.get("SECOND_SOURCE_CLOUDFLARE") == "1":
+        from .cloud_storage import configure_live_keys, restore
+
+        restore(Path(os.environ["SECOND_SOURCE_DATA"]))
+        live = configure_live_keys()
     serve(
-        create_app(live=os.environ.get("SECOND_SOURCE_LIVE") == "1"),
+        create_app(live=live),
         host=os.environ.get("SECOND_SOURCE_HOST", "127.0.0.1"),
         port=int(os.environ.get("PORT", "8765")),
     )
