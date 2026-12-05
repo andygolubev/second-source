@@ -21,11 +21,16 @@ Each investigation is a persistent Relate database. Named, parameterized Cypher 
 | Repository | [andygolubev/second-source](https://github.com/andygolubev/second-source) |
 | Working demo | [Hosted gallery](https://second-source.info/gallery) |
 | Live research | [New investigation](https://second-source.info/?new=1) |
-| Video | [Captioned MP4](second-source-demo.mp4) |
+| Narrated product demo | [Watch with English captions](https://second-source.info/#how-it-works) · [MP4](../second_source/static/media/how-it-works.mp4) |
+| Graph and exclusion walkthrough | [Captioned MP4](second-source-demo.mp4) |
 | Inspectable database | [Download the Apophis investigation](https://second-source.info/api/gallery-apophis/export) |
 | Judge setup and model IDs | [Local startup](../README.md#run-locally) · [Live provider setup](../README.md#opt-in-to-live-research) |
 
-## Walkthrough in the video
+## Narrated product demo
+
+The recording starts a new Eiffel Tower investigation on the public site. It shows web discovery, page retrieval and passage assessment, then opens the Xinhua passage reporting the change to 330 metres. All three matches came from one page. The second half opens the saved Olympic case, replays its published timeline, inspects AFP’s reporting and downloads the Relate file. The video edits the waiting time. Kokoro-82M generated its English narration locally using the `af_heart` voice. [Recorded search](https://second-source.info/?case=live-4ada95da41b4ae9f3a1f6ee644cdee8c&claim=claim#live-map) · [Voice model](https://huggingface.co/hexgrad/Kokoro-82M)
+
+## Graph and exclusion walkthrough
 
 The 95-second recording opens with the hosted gallery and its saved live search. The second uses the local reference fixture and a real download. To open that fixture, stop the native reader, run `SECOND_SOURCE_REFERENCE_FIXTURES=1 make demo` and open the [local METR reader](http://127.0.0.1:8765/?case=metr).
 

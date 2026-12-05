@@ -22,4 +22,6 @@ Each passage expresses a scoped claim. `QUOTES_POST` points from a later passage
 
 ## Tools and assistance
 
+The homepage walkthrough records a real search on the hosted site, followed by a saved gallery investigation. Playwright captured the browser, FFmpeg edited the footage, and Kokoro-82M generated the English voiceover locally. English captions accompany the film. [Recorded investigation](https://second-source.info/?case=live-4ada95da41b4ae9f3a1f6ee644cdee8c&claim=claim#live-map) · [Kokoro model card](https://huggingface.co/hexgrad/Kokoro-82M)
+
 Codex substantially assisted with planning, implementation, source inspection, test development and documentation. OpenSpec tracked the change. Relate runs all graph queries. Flask and Waitress serve the reader, Pydantic validates inference output, and Playwright exercises the UI. Optional live research uses Tavily and Nebius Token Factory. The paper-trail illustration was generated with OpenAI ImageGen. The interface uses Inter and Barlow Condensed. These fonts and STIX Two Text are bundled under the included SIL Open Font Licenses. [Font licenses](../second_source/static/fonts/) · [Relate SDK](https://github.com/relatedb/relate) · [OpenSpec](https://github.com/Fission-AI/OpenSpec)

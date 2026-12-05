@@ -2,7 +2,7 @@
 
 When five websites report the same finding, who actually measured it? Second Source helps journalists and technical readers trace a claim from a headline to the passage, study or collection behind it. In the METR example, five documents lead to one experiment. Set that study aside and the graph shows what support survives.
 
-**[Open the demo gallery](https://second-source.info/gallery)** · [Watch the 95-second walkthrough](docs/second-source-demo.mp4) · [About](https://second-source.info/about) · [Terms of use](https://second-source.info/terms)
+**[Open the demo gallery](https://second-source.info/gallery)** · [Watch a real investigation](https://second-source.info/#how-it-works) · [About](https://second-source.info/about) · [Terms of use](https://second-source.info/terms)
 
 ## Try it in two minutes
 
