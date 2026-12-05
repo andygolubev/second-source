@@ -26,15 +26,14 @@ jobs:
           persist-credentials: false
       - name: Test the deployment action
         run: node --test .github/actions/deploy-cloudflare/release.test.mjs
-      - name: Test the production image and Relate
+      - name: Test the Python app and Relate
         run: |
-          docker build --tag second-source-ci .
-          docker run --rm \
-            -v "$PWD/tests:/app/tests:ro" -v "$PWD/scripts:/app/scripts:ro" \
-            second-source-ci /app/.venv/bin/python -m unittest discover -s tests -v
-          docker run --rm -v "$PWD/scripts:/app/scripts:ro" second-source-ci \
-            /app/.venv/bin/python -m scripts.experiment
-      - name: Deploy Worker and container
+          python3 -m venv "$RUNNER_TEMP/uv-tools"
+          "$RUNNER_TEMP/uv-tools/bin/pip" install uv==0.12.23
+          "$RUNNER_TEMP/uv-tools/bin/uv" sync --python /usr/bin/python3 --frozen --no-dev
+          .venv/bin/python -m unittest discover -s tests -v
+          .venv/bin/python -m scripts.experiment
+      - name: Deploy Worker
         uses: ./.github/actions/deploy-cloudflare
         with:
           account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

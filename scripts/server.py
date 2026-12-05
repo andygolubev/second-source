@@ -35,10 +35,14 @@ def main():
             raise SystemExit(
                 "This investigation directory already has a server. Run make stop first."
             )
+        proxy = {}
+        if os.environ.get("SECOND_SOURCE_TLS_PROXY") == "1":
+            proxy = dict(trusted_proxy="127.0.0.1", trusted_proxy_headers={"x-forwarded-proto"})
         server = create_server(
             create_app(directory, live=sys.argv[1] == "live"),
             host="127.0.0.1",
             port=int(os.environ.get("PORT", "8765")),
+            **proxy,
         )
         Path(control).unlink(missing_ok=True)
         listener.bind(control)

@@ -1,89 +1,68 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { deploy, cloudflareApi } from "./release.mjs";
+import { cloudflareApi, deploy } from "./release.mjs";
+import worker from "../../../deploy/cloudflare/worker.js";
 
+const edge = "https://second-source.andygolubev.workers.dev";
+const origin = "https://backend.second-source.info";
 const script = "/workers/scripts/second-source";
-const credentialsPath = "/containers/registries/registry.cloudflare.com/credentials";
-const image = "registry.cloudflare.com/account/second-source@sha256:" + "a".repeat(64);
-const version = "12345678-1234-5678-1234-567812345678";
-const bucket = {name: "INVESTIGATIONS", type: "r2_bucket", bucket_name: "existing-cases"};
-const application = {name: "second-source-reader", scheduling_policy: "durable_object",
-  durable_objects: {namespace_id: "namespace"}};
 
-for (const existing of [false, true]) {
-  test(existing ? "redeploy reuses the bound resources" : "first deploy creates storage and attaches the image", async () => {
-    let polls = 0;
-    const created = [];
-    let enabled = false;
-    async function api(path, options = {}) {
-      if (path === script + "/settings") return {bindings: existing ? [bucket] : []};
-      if (path === "/r2/buckets/second-source-investigations") return null;
-      if (path === "/r2/buckets" || path === "/containers/applications") {
-        assert.equal(options.method, "POST");
-        created.push(options.body);
-        return {};
-      }
-      if (path === credentialsPath) return {username: "fixture", password: "fixture"};
-      if (path === "/containers/image-preparations") {
-        assert.deepEqual(options.body, {image});
-        return {status: ++polls === 1 ? "pending" : "ready"};
-      }
-      if (path === script + "?bindings_inherit=strict") {
-        assert.equal(polls, 2);
-        assert.equal(options.method, "PUT");
-        const form = options.body;
-        const metadata = JSON.parse(form.get("metadata"));
-        assert.deepEqual(metadata.keep_bindings, ["secret_text", "secret_key"]);
-        assert.deepEqual(metadata.containers[0].images, {app: image});
-        assert.deepEqual(metadata.bindings[0], existing ? bucket : {...bucket, bucket_name: "second-source-investigations"});
-        assert.equal(form.get("worker.js").type, "application/javascript+module");
-        assert.match(await form.get("worker.js").text(), /from "\.\/archive\.js"/);
-        assert.match(await form.get("archive.js").text(), /export async function archive/);
-        return {deployment_id: version.replaceAll("-", "")};
-      }
-      if (path === script + "/versions/" + version) return {resources: {bindings: [
-        {name: "READER", class_name: "Reader", type: "durable_object_namespace", namespace_id: "namespace"},
-      ]}};
-      if (path === "/containers/applications/namespace") return existing ? application : null;
-      if (path === script + "/subdomain") {
-        assert.deepEqual(options.body, {enabled: true, previews_enabled: false});
-        enabled = true;
-        return {};
-      }
-      assert.fail("Unexpected API request " + path);
-    }
-    await deploy(api, (credentials, registry) => {
-      assert.equal(credentials.username, "fixture");
-      assert.equal(registry, "registry.cloudflare.com");
-      return image;
-    }, async () => {});
-    assert.equal(enabled, true);
-    assert.deepEqual(created, existing ? [] : [{name: "second-source-investigations"}, application]);
-  });
-}
-
-test("image preparation failure stops before Worker upload", async () => {
+test("deploy uploads only the Worker and enables its public URL", async () => {
   const calls = [];
-  await assert.rejects(deploy(async path => {
-    calls.push(path);
-    if (path === script + "/settings") return {bindings: [bucket]};
-    if (path === credentialsPath) return {};
-    if (path === "/containers/image-preparations") return {status: "error", reason: "Invalid image"};
-    assert.fail("Unexpected API request " + path);
-  }, () => image), /Invalid image/);
-  assert.equal(calls.length, 3);
+  await deploy(async (path, {method, body}) => {
+    calls.push([method, path]);
+    if (method === "PUT") {
+      assert.deepEqual([...body.keys()], ["metadata", "worker.js"]);
+      const metadata = JSON.parse(body.get("metadata"));
+      assert.deepEqual(metadata.keep_bindings, ["secret_text", "secret_key"]);
+      assert.equal(metadata.main_module, "worker.js");
+      assert.equal(metadata.containers, undefined);
+      assert.equal(body.get("worker.js").type, "application/javascript+module");
+    } else {
+      assert.deepEqual(body, {enabled: true, previews_enabled: false});
+    }
+  });
+  assert.deepEqual(calls, [["PUT", script + "?bindings_inherit=strict"], ["POST", script + "/subdomain"]]);
 });
 
-test("REST calls use the account and bearer token and distinguish a missing resource from denied access", async t => {
-  const responses = [404, 403, 200];
-  t.mock.method(globalThis, "fetch", async (url, options) => {
-    assert.equal(url, "https://api.cloudflare.com/client/v4/accounts/account/r2/buckets");
-    assert.equal(options.headers.Authorization, "Bearer test-value");
-    const status = responses.shift();
-    return Response.json({success: status === 200, result: {name: "cases"}}, {status});
+test("release stops on a denied upload", async t => {
+  const paths = [];
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    assert.equal(opts.headers.Authorization, "Bearer fixture");
+    paths.push(url);
+    return Response.json({success: false, errors: [{code: 10000, message: "Authentication error"}]}, {status: 403});
   });
-  const api = cloudflareApi("account", "test-value");
-  assert.equal(await api("/r2/buckets", {optional: true}), null);
-  await assert.rejects(api("/r2/buckets", {optional: true}), /HTTP 403/);
-  assert.deepEqual(await api("/r2/buckets"), {name: "cases"});
+  await assert.rejects(deploy(cloudflareApi("account", "fixture")), /HTTP 403/);
+  assert.equal(paths.length, 1);
+});
+
+test("browser writes reach the fixed backend with same-origin validation", async t => {
+  const upstream = t.mock.method(globalThis, "fetch", async (req, opts) => {
+    assert.equal(req.url, origin + "/api/research?check=1");
+    assert.equal(req.headers.get("Origin"), origin);
+    assert.equal(req.headers.get("Host"), null);
+    assert.equal(await req.text(), '{"question":"test"}');
+    assert.equal(opts.redirect, "manual");
+    return new Response(null, {status: 204});
+  });
+  const post = site => new Request(edge + "/api/research?check=1", {
+    method: "POST", headers: {Origin: site, Host: new URL(edge).host}, body: '{"question":"test"}',
+  });
+  assert.equal((await worker.fetch(post("https://other.example"))).status, 403);
+  assert.equal((await worker.fetch(post(edge))).status, 204);
+  assert.equal(upstream.mock.callCount(), 1);
+});
+
+test("downloads stream unchanged and origin redirects stay on the public hostname", async t => {
+  const bytes = new Uint8Array([0, 127, 255]);
+  t.mock.method(globalThis, "fetch", async req => {
+    assert.equal(new URL(req.url).origin, origin);
+    if (req.url.endsWith("/export")) return new Response(bytes, {headers: {"Content-Disposition": "attachment"}});
+    return Response.redirect(origin + "/?new=1", 302);
+  });
+  const download = await worker.fetch(new Request(edge + "/api/gallery-apophis/export"));
+  assert.deepEqual(new Uint8Array(await download.arrayBuffer()), bytes);
+  assert.equal(download.headers.get("Content-Disposition"), "attachment");
+  const result = await worker.fetch(new Request(edge + "/?case=old&new=1"));
+  assert.equal(result.headers.get("Location"), edge + "/?new=1");
 });

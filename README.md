@@ -8,13 +8,26 @@ Run `make demo` with Python 3.11+ and uv, or `make docker-demo` with Docker Comp
 
 Start in the [demo gallery](http://127.0.0.1:8765/gallery). Both examples are exports of real Second Source investigations and open offline.
 
+## Run on a Nebius VM
+
+The [deployed app](https://backend.second-source.info/) runs the Python server and Relate on one CPU-only Linux VM. Investigations live on its persistent disk in `/var/lib/second-source`. Token Factory runs the model remotely.
+
+1. On an Ubuntu 24.04 VM with uv, install a clean checkout at `/opt/second-source`. In that directory run `uv sync --python /usr/bin/python3 --frozen --no-dev`. The systemd service needs read and execute access to the checkout and virtual environment.
+2. Place the Tavily key in `/etc/second-source/.auth/tavily_api_key` and the Token Factory key in `/etc/second-source/.auth/nebius_token_factory_api_key`. Use a root-owned directory with mode 0700 and key files with mode 0600. The service manager supplies them privately to the application at startup.
+3. Run `sudo install -m 0644 deploy/nebius/second-source.service /etc/systemd/system/`, then `sudo systemctl daemon-reload` and `sudo systemctl enable --now second-source`. Check the gallery with `curl -fsS http://127.0.0.1:8765/api/gallery-apophis/view`. For startup errors, use `sudo journalctl -u second-source -n 50`.
+4. Point your HTTPS hostname at the VM and reverse proxy to `127.0.0.1:8765`. For Caddy, use this site block with your own hostname. The app accepts the HTTPS scheme from the loopback proxy so browser research requests pass its origin check. [Caddy reverse proxy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
+
+```caddyfile
+research.example.com {
+    reverse_proxy 127.0.0.1:8765
+}
+```
+
 ## Deploy with GitHub Actions
 
-The **Deploy to Cloudflare** workflow calls the Cloudflare REST API to publish the Python app and its native Relate engine. The account needs **Workers Paid** for Containers and **R2** enabled for persistent investigations. The action reuses the bound bucket or creates `second-source-investigations` on first deployment. The container restores its saved investigations before serving traffic. [Production site](https://second-source.andygolubev.workers.dev/) · [Worker upload API](https://developers.cloudflare.com/api/resources/workers/subresources/scripts/methods/update/) · [Cloudflare Containers](https://developers.cloudflare.com/containers/)
+The **Deploy to Cloudflare** workflow deploys the public Worker on pushes to `main`. The Worker forwards browser requests to the live Nebius server at `https://backend.second-source.info`. The VM holds the provider credentials and investigation files. Updating the VM application is a separate release.
 
-1. In **GitHub → repository Settings → Secrets and variables → Actions → Repository secrets**, set `CLOUDFLARE_ACCOUNT_ID` to `df6799efce97f722a2613e4b175f5ce8` and `CLOUDFLARE_API_TOKEN` to a token scoped to that account. Use Cloudflare’s **Edit Cloudflare Workers** template and include **Containers Edit** and **Workers R2 Storage Edit** for image deployment and bucket provisioning. [GitHub Actions authentication](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/) · [Cloudflare token permissions](https://developers.cloudflare.com/fundamentals/api/reference/permissions/)
-2. To enable **New investigation**, open **Cloudflare → Workers & Pages → second-source → Settings → Variables and Secrets**. Add `TAVILY_API_KEY` and `NEBIUS_TOKEN_FACTORY_API_KEY`, both with type **Secret**. Choose **Deploy** to apply the settings. The app uses them for live searches launched by visitors. The gallery works with just the deployment credentials. [Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
-3. Push or merge a commit to `main` to deploy automatically. Follow the run under **GitHub → Actions → Deploy to Cloudflare**. It builds and tests the container, deploys the Worker, and verifies that the public gallery returns a Relate graph. To redeploy the current commit, choose **Run workflow** on `main`. [Workflow](.github/workflows/deploy-cloudflare.yml)
+Set the repository secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` for the account that owns the `second-source` Worker. The action uploads one JavaScript module through the Workers API, preserves existing Worker secrets, enables its workers.dev URL and checks the gallery through that URL. Keep the backend hostname pointed at the VM when configuring Worker routes. [Workflow](.github/workflows/deploy-cloudflare.yml) · [Worker upload API](https://developers.cloudflare.com/api/resources/workers/subresources/scripts/methods/update/)
 
 | Story | What to do on the map |
 | --- | --- |

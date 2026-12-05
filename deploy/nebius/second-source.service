@@ -1,0 +1,23 @@
+[Unit]
+Description=Second Source investigation server
+After=network.target
+
+[Service]
+DynamicUser=yes
+User=second-source
+WorkingDirectory=/opt/second-source
+StateDirectory=second-source
+StateDirectoryMode=0700
+UMask=0077
+Environment=SECOND_SOURCE_DATA=/var/lib/second-source
+Environment=SECOND_SOURCE_TLS_PROXY=1
+LoadCredential=tavily_api_key:/etc/second-source/.auth/tavily_api_key
+LoadCredential=nebius_token_factory_api_key:/etc/second-source/.auth/nebius_token_factory_api_key
+Environment=TAVILY_KEY_FILE=%d/tavily_api_key
+Environment=NEBIUS_KEY_FILE=%d/nebius_token_factory_api_key
+ExecStart=/opt/second-source/.venv/bin/python -m scripts.server live
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

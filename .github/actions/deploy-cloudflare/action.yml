@@ -1,5 +1,5 @@
 name: Deploy Second Source
-description: Publish the tested Docker image and Worker modules through the Cloudflare API.
+description: Upload the Worker that forwards requests to the Nebius app.
 inputs:
   account-id:
     description: Cloudflare account that owns second-source
