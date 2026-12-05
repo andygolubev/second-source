@@ -1,0 +1,13 @@
+{% extends 'info.html' %}
+{% block title %}About Second Source{% endblock %}
+{% block content %}
+  <p class="info-intro">Five articles can quote the same study. Second Source helps you follow a claim back to the people who said it or the evidence behind it.</p>
+  <h2>How an investigation works</h2>
+  <p>Tavily searches the web and retrieves source pages. AI models on Nebius Token Factory select pages to read and assess what their passages say. You can open each passage on the timeline and check the interpretation yourself.</p>
+  <p>Relate by Neo4j stores the links between passages, reports and evidence in one file. In the measured-claim reader, setting aside a study shows which reporting paths still reach another observation. The downloaded file lets you run the same queries locally.</p>
+  <h2>How the site runs</h2>
+  <p>A Cloudflare Worker forwards requests to a Python app on Nebius AI Cloud. Flask and Waitress serve the reader, and the VM’s persistent disk holds the investigations.</p>
+  <h2>Code and credits</h2>
+  <p>Built for the Relate by Neo4j Hackathon. We used OpenSpec for planning and Codex for implementation, testing and documentation. The repository includes the source code, Cypher queries, saved examples and setup instructions.</p>
+  <p><a href="https://github.com/andygolubev/second-source">Second Source on GitHub</a> · <a href="https://relate.devpost.com/">Hackathon</a></p>
+{% endblock %}

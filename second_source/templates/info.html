@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <link rel="icon" type="image/svg+xml" href="/static/images/favicon.svg">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>{% block title %}{% endblock %} · Second Source</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="/static/reader.css">
+    <link rel="stylesheet" href="/static/start.css">
+  </head>
+  <body class="start-page">
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="bar">
+      <a class="brand" href="/"><img src="/static/images/source-mark.svg" width="32" height="27" alt="">Second Source</a>
+      <a href="{{ url_for('gallery') }}">Demo gallery</a>
+    </header>
+    <main id="content" class="info-page">
+      <h1>{{ self.title() }}</h1>
+      {% block content %}{% endblock %}
+    </main>
+    {% include 'site-footer.html' %}
+  </body>
+</html>

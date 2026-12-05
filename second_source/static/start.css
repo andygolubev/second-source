@@ -25,6 +25,11 @@
 .example-axis i { position: absolute; top: 50%; transform: translate(-50%, -50%); width: 8px; height: 8px; border-radius: 50%; background: #704354; }
 .example-meta { font-size: 13px; font-weight: 650; }
 #case-links > p { margin: 10px; font-size: 14px; }
+.start-page .info-page { max-width: 65ch; padding-block: clamp(40px, 7vw, 82px); }
+.info-page h1 { max-width: none; font-size: clamp(38px, 5vw, 60px); }
+.info-page h2 { margin: 1.6em 0 .45em; font: 550 1.25rem/1.25 Inter, sans-serif; text-transform: none; letter-spacing: -.025em; }
+.info-page p { margin: .6em 0; line-height: 1.65; }
+.info-page .info-intro { margin-top: 1em; font-size: 1.14rem; }
 @media (max-width: 690px) {
   .welcome, .gallery-grid { grid-template-columns: 1fr; }
   .paper-trail { width: min(300px, 80%); justify-self: end; }

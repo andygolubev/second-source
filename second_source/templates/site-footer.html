@@ -1,0 +1,7 @@
+<footer class="site-footer">
+  <span>Second Source · Powered by Relate</span>
+  <div>
+    <a href="{{ url_for('about') }}"{% if request.endpoint == 'about' %} aria-current="page"{% endif %}>About</a>
+    <a href="{{ url_for('terms') }}"{% if request.endpoint == 'terms' %} aria-current="page"{% endif %}>Terms of use</a>
+  </div>
+</footer>

@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 30
     environment:
       name: production
-      url: https://second-source.andygolubev.workers.dev/
+      url: https://second-source.info/
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
         with:
@@ -43,7 +43,7 @@ jobs:
         run: |
           for attempt in {1..24}; do
             if curl --silent --show-error --fail --max-time 30 \
-                https://second-source.andygolubev.workers.dev/api/gallery-apophis/view \
+                https://second-source.info/api/gallery-apophis/view \
                 | jq -se 'length == 1 and (.[0].source_map.matches | length) > 0 and (.[0].claim.title | type == "string")' >/dev/null; then
               exit 0
             fi

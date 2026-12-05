@@ -2,7 +2,7 @@
 
 When five websites report the same finding, who actually measured it? Second Source helps journalists and technical readers trace a claim from a headline to the passage, study or collection behind it. In the METR example, five documents lead to one experiment. Set that study aside and the graph shows what support survives.
 
-**[Open the demo gallery](https://second-source.andygolubev.workers.dev/gallery)** · [Watch the captioned walkthrough](docs/second-source-demo.mp4) · [Submission guide](docs/demo.md)
+**[Open the demo gallery](https://second-source.info/gallery)** · [Watch the 95-second walkthrough](docs/second-source-demo.mp4) · [About](https://second-source.info/about) · [Terms of use](https://second-source.info/terms)
 
 ## Try it in two minutes
 
@@ -10,7 +10,23 @@ When five websites report the same finding, who actually measured it? Second Sou
 2. Open **How Apophis came off the risk list**. The 2004, 2013 and 2021 reports address different encounters. Select a timeline card to see its date, outlet and passages.
 3. Click **Download .rl**. The download is the actual Relate database. You can check its five pages and 15 matched passages offline. [Reopen the gallery store](fixtures/gallery/README.md)
 
-Relate runs inside the Python process. Each investigation has its own persistent file so a reader can download the same graph the browser queried. A passage can cite an earlier passage, report a measurement, or quote a post. Measurements link to studies and to the observations they used. Those links let Relate group wire copies, count distinct evidence and recompute support when a reader excludes a source. [Schema diagram](openspec/changes/build-second-source/design.md) · [Cypher queries](queries/)
+## How this entry uses Relate
+
+Second Source uses **embedded Python, single-file mode**. Each investigation has its own persistent Relate database so a reader can download the same graph the browser queried. A passage can cite an earlier passage, report a measurement, or quote a post. Measurements link to studies and to the observations they used. Those links let Cypher group wire copies, count distinct evidence and recompute support when a reader excludes a source. [Schema diagram](openspec/changes/build-second-source/design.md) · [Named queries](queries/)
+
+Judges can inspect a saved live investigation in [gallery-apophis.rl](fixtures/gallery/gallery-apophis.rl), rerun its [page and passage counts](fixtures/gallery/README.md), or reproduce the exclusion in the [METR reference case](#reference-fixtures-for-development). Both work offline. The submission requires a public GitHub repository with the topic `relate` and recommends `relate-neo4j-hackathon`. [Official rules](https://relate.devpost.com/rules) · [Event checklist](https://relate.devpost.com/#requirements) · [Submission guide](docs/demo.md)
+
+### What we used
+
+| Component | Role |
+| --- | --- |
+| Relate by Neo4j 1.2.0 | Persists the evidence graph and runs the Cypher behind the reader. |
+| Tavily Search and Extract | Discovers candidate sources and retrieves page text for live investigations. |
+| Nebius Token Factory | Runs DeepSeek to choose follow-ups and synthesize findings, and Qwen to assess passages. Exact model IDs and key-file instructions are in [live research setup](#opt-in-to-live-research). |
+| Python, Flask, Waitress, Pydantic and browser JavaScript | Serve the app, validate model responses and render the interactive timeline. |
+| Nebius AI Cloud, Cloudflare Workers and GitHub Actions | A Nebius VM runs the app and stores its investigations. GitHub Actions deploys the Cloudflare Worker that forwards public requests to the VM. |
+
+Codex assisted with design, implementation, source inspection, tests and documentation. We tracked decisions in OpenSpec, generated the home illustration with OpenAI ImageGen, and used Playwright and FFmpeg for the walkthrough. [Source credits and licenses](docs/sources.md#tools-and-assistance)
 
 ## Run locally
 
@@ -92,7 +108,7 @@ For a reproducible paid test, start live mode and run `python3 scripts/check_liv
 
 ## Run on a Nebius VM
 
-The [deployed app](https://backend.second-source.info/) runs the Python server and Relate on one CPU-only Linux VM. Investigations live on its persistent disk in `/var/lib/second-source`. Token Factory runs the model remotely.
+The [hosted app](https://second-source.info/) runs the Python server and Relate on one CPU-only Linux VM. Investigations live on its persistent disk in `/var/lib/second-source`. Token Factory runs the model remotely.
 
 1. On an Ubuntu 24.04 VM with uv, install a clean checkout at `/opt/second-source`. In that directory run `uv sync --python /usr/bin/python3 --frozen --no-dev`. The systemd service needs read and execute access to the checkout and virtual environment.
 2. Place the Tavily key in `/etc/second-source/.auth/tavily_api_key` and the Token Factory key in `/etc/second-source/.auth/nebius_token_factory_api_key`. Use a root-owned directory with mode 0700 and key files with mode 0600. The service manager supplies them privately to the application at startup.
@@ -109,7 +125,7 @@ research.example.com {
 
 The **Deploy to Cloudflare** workflow deploys the public Worker on pushes to `main`. The Worker forwards browser requests to the live Nebius server at `https://backend.second-source.info`. The VM holds the provider credentials and investigation files. Updating the VM application is a separate release.
 
-Set the repository secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` for the account that owns the `second-source` Worker. The action uploads one JavaScript module through the Workers API, preserves existing Worker secrets, enables its workers.dev URL and checks the gallery through that URL. Keep the backend hostname pointed at the VM when configuring Worker routes. [Workflow](.github/workflows/deploy-cloudflare.yml) · [Worker upload API](https://developers.cloudflare.com/api/resources/workers/subresources/scripts/methods/update/)
+Set the repository secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` for the account that owns the `second-source` Worker. The action uploads one JavaScript module through the Workers API, preserves existing Worker secrets, enables its workers.dev URL and checks the gallery at `https://second-source.info`. Keep the backend hostname pointed at the VM when configuring Worker routes. [Workflow](.github/workflows/deploy-cloudflare.yml) · [Worker upload API](https://developers.cloudflare.com/api/resources/workers/subresources/scripts/methods/update/)
 
 ## Verify
 

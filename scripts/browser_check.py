@@ -139,6 +139,18 @@ def check_live_launch(browser):
                 assert page.url == previous
                 launch = dialog.get_by_role("button", name="Search for sources")
                 query.fill("How long did the mission collect readings?")
+                with page.expect_popup() as opened:
+                    dialog.get_by_role("link", name="Terms of use (opens in a new tab)").click()
+                info = opened.value
+                expect(info.get_by_role("heading", name="Terms of use", level=1)).to_be_visible()
+                expect(info.get_by_text("Other visitors can open and download", exact=False)).to_be_visible()
+                info.get_by_role("link", name="About", exact=True).click()
+                expect(info.get_by_role("heading", name="About Second Source")).to_be_visible()
+                expect(info.get_by_role("link", name="Second Source on GitHub")).to_have_attribute(
+                    "href", "https://github.com/andygolubev/second-source"
+                )
+                info.close()
+                expect(query).to_have_value("How long did the mission collect readings?")
                 keys.side_effect = ResearchError("Live search needs both local key files.")
                 launch.click()
                 expect(dialog.get_by_role("status")).to_contain_text("needs both local key files")

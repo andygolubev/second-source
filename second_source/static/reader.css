@@ -122,7 +122,26 @@
   border: 1px solid #b8b2aa; border-radius: 5px;
   background: white; color: inherit; font: inherit;
 }
-#live-mode { font-size: 13px; color: #625b64; }
+#live-mode, .research-terms { font-size: 13px; color: #625b64; }
+.research-terms a { color: inherit; text-decoration: underline; }
+
+.site-footer {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  width: calc(100% - clamp(28px, 5.6vw, 96px));
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px 0 24px;
+  border-top: 1px solid #c6c1b7;
+  color: inherit;
+  font: 500 14px/1.5 Inter, Arial, sans-serif;
+  letter-spacing: normal;
+}
+.site-footer div { display: flex; gap: 20px; }
+.site-footer a { color: inherit; text-underline-offset: .2em; }
 #launch {
   border: 1px solid #29232d; border-radius: 6px; padding: 8px 16px;
   background: #29232d; color: white; font: 650 14px/1.4 Inter, Arial, sans-serif;

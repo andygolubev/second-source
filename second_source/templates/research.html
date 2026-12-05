@@ -13,6 +13,9 @@
       ></textarea>
     </label>
     <p id="live-mode"></p>
+    {% if live_enabled %}
+    <p class="research-terms">On the hosted demo, other visitors can open and download your investigation. Only enter public information. <a href="{{ url_for('terms') }}" target="_blank" rel="noopener" aria-label="Terms of use (opens in a new tab)">Terms of use</a></p>
+    {% endif %}
     <button class="primary" id="launch">Search for sources</button>
   </form>
   <p id="live-status" role="status"></p>

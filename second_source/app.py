@@ -77,6 +77,18 @@ def create_app(directory=None, live=False, *, reference_fixtures=None):
             gallery_example=case in GALLERY_CASES, live_enabled=live,
         )
 
+    @app.get("/favicon.ico")
+    def favicon():
+        return app.send_static_file("images/favicon.ico")
+
+    @app.get("/about")
+    def about():
+        return render_template("about.html")
+
+    @app.get("/terms")
+    def terms():
+        return render_template("terms.html")
+
     @app.get("/gallery")
     def gallery():
         examples = []

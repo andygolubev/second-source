@@ -19,10 +19,10 @@ Each investigation is a persistent Relate database. Named, parameterized Cypher 
 | Devpost link | Destination |
 | --- | --- |
 | Repository | [andygolubev/second-source](https://github.com/andygolubev/second-source) |
-| Working demo | [Hosted gallery](https://second-source.andygolubev.workers.dev/gallery) |
-| Live research | [New investigation](https://second-source.andygolubev.workers.dev/?new=1) |
+| Working demo | [Hosted gallery](https://second-source.info/gallery) |
+| Live research | [New investigation](https://second-source.info/?new=1) |
 | Video | [Captioned MP4](second-source-demo.mp4) |
-| Inspectable database | [Download the Apophis investigation](https://second-source.andygolubev.workers.dev/api/gallery-apophis/export) |
+| Inspectable database | [Download the Apophis investigation](https://second-source.info/api/gallery-apophis/export) |
 | Judge setup and model IDs | [Local startup](../README.md#run-locally) · [Live provider setup](../README.md#opt-in-to-live-research) |
 
 ## Walkthrough in the video
