@@ -1,4 +1,7 @@
 /.auth/
+.env
+.env.*
+!.env.example
 node_modules/
 .wrangler/
 .dev.vars
@@ -12,4 +15,7 @@ __pycache__/
 .ruff_cache/
 /docs/design/timeline-preview.html
 /docs/design/quote-map-preview.html
-docs/
+/docs/*
+!/docs/demo.md
+!/docs/sources.md
+!/docs/second-source-demo.mp4

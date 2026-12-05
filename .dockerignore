@@ -1,9 +1,13 @@
 .auth
 .auth/**
+**/.auth
+**/.env
+**/.env.*
 **/node_modules
 **/.wrangler
 **/.dev.vars*
 .git
+/docs/
 .venv
 data
 **/__pycache__

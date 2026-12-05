@@ -1,33 +1,20 @@
 # Second Source
 
-Trace a claim to its sources, compare the passages on a timeline, and see what supports or qualifies it. Second Source was built for the Neo4j hackathon.
+When five websites report the same finding, who actually measured it? Second Source helps journalists and technical readers trace a claim from a headline to the passage, study or collection behind it. In the METR example, five documents lead to one experiment. Set that study aside and the graph shows what support survives.
 
-## Start here
+**[Open the demo gallery](https://second-source.andygolubev.workers.dev/gallery)** · [Watch the captioned walkthrough](docs/second-source-demo.mp4) · [Submission guide](docs/demo.md)
 
-Run `make demo` with Python 3.11+ and uv, or `make docker-demo` with Docker Compose. Open [Second Source](http://127.0.0.1:8765/). Home always starts with a blank **New investigation** prompt available. Active investigations stay in the menu on the right. Return home by clicking the Second Source name.
+## Try it in two minutes
 
-Start in the [demo gallery](http://127.0.0.1:8765/gallery). Both examples are exports of real Second Source investigations and open offline.
+1. Open **The Olympic cardboard bed rumor** in the hosted gallery. Choose **Replay**, then select AFP’s Tokyo coverage and Metro’s Paris coverage. Read the quoted passages to compare the manufacturer’s stated reason for choosing cardboard with what athletes demonstrated on camera.
+2. Open **How Apophis came off the risk list**. The 2004, 2013 and 2021 reports address different encounters. Select a timeline card to see its date, outlet and passages.
+3. Click **Download .rl**. The download is the actual Relate database. You can check its five pages and 15 matched passages offline. [Reopen the gallery store](fixtures/gallery/README.md)
 
-## Run on a Nebius VM
+Relate runs inside the Python process. Each investigation has its own persistent file so a reader can download the same graph the browser queried. A passage can cite an earlier passage, report a measurement, or quote a post. Measurements link to studies and to the observations they used. Those links let Relate group wire copies, count distinct evidence and recompute support when a reader excludes a source. [Schema diagram](openspec/changes/build-second-source/design.md) · [Cypher queries](queries/)
 
-The [deployed app](https://backend.second-source.info/) runs the Python server and Relate on one CPU-only Linux VM. Investigations live on its persistent disk in `/var/lib/second-source`. Token Factory runs the model remotely.
+## Run locally
 
-1. On an Ubuntu 24.04 VM with uv, install a clean checkout at `/opt/second-source`. In that directory run `uv sync --python /usr/bin/python3 --frozen --no-dev`. The systemd service needs read and execute access to the checkout and virtual environment.
-2. Place the Tavily key in `/etc/second-source/.auth/tavily_api_key` and the Token Factory key in `/etc/second-source/.auth/nebius_token_factory_api_key`. Use a root-owned directory with mode 0700 and key files with mode 0600. The service manager supplies them privately to the application at startup.
-3. Run `sudo install -m 0644 deploy/nebius/second-source.service /etc/systemd/system/`, then `sudo systemctl daemon-reload` and `sudo systemctl enable --now second-source`. Check the gallery with `curl -fsS http://127.0.0.1:8765/api/gallery-apophis/view`. For startup errors, use `sudo journalctl -u second-source -n 50`.
-4. Point your HTTPS hostname at the VM and reverse proxy to `127.0.0.1:8765`. For Caddy, use this site block with your own hostname. The app accepts the HTTPS scheme from the loopback proxy so browser research requests pass its origin check. [Caddy reverse proxy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
-
-```caddyfile
-research.example.com {
-    reverse_proxy 127.0.0.1:8765
-}
-```
-
-## Deploy with GitHub Actions
-
-The **Deploy to Cloudflare** workflow deploys the public Worker on pushes to `main`. The Worker forwards browser requests to the live Nebius server at `https://backend.second-source.info`. The VM holds the provider credentials and investigation files. Updating the VM application is a separate release.
-
-Set the repository secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` for the account that owns the `second-source` Worker. The action uploads one JavaScript module through the Workers API, preserves existing Worker secrets, enables its workers.dev URL and checks the gallery through that URL. Keep the backend hostname pointed at the VM when configuring Worker routes. [Workflow](.github/workflows/deploy-cloudflare.yml) · [Worker upload API](https://developers.cloudflare.com/api/resources/workers/subresources/scripts/methods/update/)
+From the checkout, run **`make demo`** with Python 3.11+ and uv, or **`make docker-demo`** with Docker Compose and make. Open the [local gallery](http://127.0.0.1:8765/gallery). Both gallery investigations were created by the app and open without credentials or paid calls. To run a new investigation with your own keys, follow the [live research setup](#opt-in-to-live-research). Stop with `make stop` or `make docker-stop` respectively.
 
 | Story | What to do on the map |
 | --- | --- |
@@ -75,7 +62,7 @@ Relate traverses passage attribution, groups measurements and collections using 
 
 1. Run `make auth-init`. Put the Tavily key in `.auth/tavily_api_key` and the Nebius Token Factory key in `.auth/nebius_token_factory_api_key`, one value per file. Keep these files local.
 2. Stop the native prepared server and run `make live`, or run `make docker-live` to replace the prepared container. The live override mounts the two files read-only. `TAVILY_KEY_FILE` and `NEBIUS_KEY_FILE` override backend paths.
-3. Choose **New investigation** or **Find another independent source**. Extending a prepared case creates a private live copy. Choose **Search for sources** to see which pages are being read and which quotations are being checked. The dialog closes and opens the source map automatically when the search finishes, including when it finds zero pages.
+3. Choose **New investigation** or **Find another independent source**. Extending a prepared case creates a separate saved investigation. Cases on a shared server can be opened by other visitors. Use a local instance for private research. Choose **Search for sources** to see which pages are being read and which quotations are being checked. The dialog closes and opens the source map automatically when the search finishes, including when it finds zero pages.
 4. Read the **AI finding** above the published timeline. Use **Inspect passage** to open a cited excerpt. Each source card shows whether its words support, qualify or contradict the claim, or leave it unresolved. The inspector gives the quotation, explanation, attribution and source link. Undated pages appear under **Date unknown**.
 5. The separate evidence counts come from traced reporting, measurements and collections in Relate. A document can establish what an agency announced without identifying an independent study. Use **Set aside**, **Restore baseline** and **Download .rl** to inspect the graph. Older investigations offer **Check saved passages with AI**, which assesses their stored quotations without retrieving the pages again.
 
@@ -103,6 +90,27 @@ Each launch has an idempotency key. If the first automatic source selection is m
 
 For a reproducible paid test, start live mode and run `python3 scripts/check_live_claim.py fda`. Use `dart` for a supported claim or `wrong-target` for a contradicted one. Append `--case live-<id>` to check a saved result without using credits. [Recorded experiments](openspec/changes/build-second-source/verification.md#automatic-assessment-november-28-2026)
 
+## Run on a Nebius VM
+
+The [deployed app](https://backend.second-source.info/) runs the Python server and Relate on one CPU-only Linux VM. Investigations live on its persistent disk in `/var/lib/second-source`. Token Factory runs the model remotely.
+
+1. On an Ubuntu 24.04 VM with uv, install a clean checkout at `/opt/second-source`. In that directory run `uv sync --python /usr/bin/python3 --frozen --no-dev`. The systemd service needs read and execute access to the checkout and virtual environment.
+2. Place the Tavily key in `/etc/second-source/.auth/tavily_api_key` and the Token Factory key in `/etc/second-source/.auth/nebius_token_factory_api_key`. Use a root-owned directory with mode 0700 and key files with mode 0600. The service manager supplies them privately to the application at startup.
+3. Run `sudo install -m 0644 deploy/nebius/second-source.service /etc/systemd/system/`, then `sudo systemctl daemon-reload` and `sudo systemctl enable --now second-source`. Check the gallery with `curl -fsS http://127.0.0.1:8765/api/gallery-apophis/view`. For startup errors, use `sudo journalctl -u second-source -n 50`.
+4. Point your HTTPS hostname at the VM and reverse proxy to `127.0.0.1:8765`. For Caddy, use this site block with your own hostname. The app accepts the HTTPS scheme from the loopback proxy so browser research requests pass its origin check. [Caddy reverse proxy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
+
+```caddyfile
+research.example.com {
+    reverse_proxy 127.0.0.1:8765
+}
+```
+
+## Deploy with GitHub Actions
+
+The **Deploy to Cloudflare** workflow deploys the public Worker on pushes to `main`. The Worker forwards browser requests to the live Nebius server at `https://backend.second-source.info`. The VM holds the provider credentials and investigation files. Updating the VM application is a separate release.
+
+Set the repository secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` for the account that owns the `second-source` Worker. The action uploads one JavaScript module through the Workers API, preserves existing Worker secrets, enables its workers.dev URL and checks the gallery through that URL. Keep the backend hostname pointed at the VM when configuring Worker routes. [Workflow](.github/workflows/deploy-cloudflare.yml) · [Worker upload API](https://developers.cloudflare.com/api/resources/workers/subresources/scripts/methods/update/)
+
 ## Verify
 
 | Command | What it exercises |
@@ -122,4 +130,4 @@ For browser checks, install Chromium with `uv run --group browser playwright ins
 - **Reuters page unavailable.** The original URL returned HTTP 401 during preparation. The credited MarketScreener edition supplies the wire text. The inspection note identifies exactly which edition was readable.
 - **Provider failure or insufficient text.** The research record shows which page failed. Earlier commits survive. A search snippet alone contributes no verified support.
 
-[Source notes](docs/sources.md) · [100-second demo and submission checklist](docs/demo.md) · [OpenSpec change](openspec/changes/build-second-source/)
+[Source notes and AI disclosure](docs/sources.md#tools-and-assistance) · [Devpost description and submission checklist](docs/demo.md) · [OpenSpec change](openspec/changes/build-second-source/)
