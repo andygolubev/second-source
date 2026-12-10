@@ -55,7 +55,11 @@ Judges can inspect a saved live investigation in [gallery-apophis.rl](fixtures/g
 | Python, Flask, Waitress, Pydantic and browser JavaScript | Serve the app, validate model responses and render the interactive timeline. |
 | Nebius AI Cloud, Cloudflare Workers and GitHub Actions | A Nebius VM runs the app and stores its investigations. GitHub Actions deploys the Cloudflare Worker that forwards public requests to the VM. |
 
-Codex assisted with design, implementation, source inspection, tests and documentation. We tracked decisions in OpenSpec, generated the home illustration with OpenAI ImageGen, and used Playwright and FFmpeg for the walkthrough. [Source credits and licenses](docs/sources.md#tools-and-assistance)
+Codex substantially assisted with design, implementation, source inspection, tests, documentation and demo preparation. OpenSpec tracked decisions. OpenAI ImageGen generated the paper-trail illustration. Playwright captured the walkthrough, FFmpeg edited it and Kokoro-82M generated its English narration. [Source credits and licenses](docs/sources.md#tools-and-assistance) · [Voice model](https://huggingface.co/hexgrad/Kokoro-82M)
+
+### Prior work
+
+The public repository and its first application commit are dated November 23, 2026, during the contest period. That commit includes the Python app, Cypher queries, case fixtures and tests. The project uses existing open-source libraries, third-party models and licensed fonts. The investigations cite previously published papers, news reports and social posts. [First application commit](https://github.com/andygolubev/second-source/commit/0437e42) · [Locked dependencies](uv.lock) · [Source ledger and asset credits](docs/sources.md)
 
 ## Run locally
 
