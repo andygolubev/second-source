@@ -11,6 +11,20 @@ When five websites report the same finding, who actually measured it? Second Sou
 3. Open **Elmo’s newsroom timeline**. Choose **Group syndicated editions**, expand **22 credited editions** under NPR and select a station. The inspector shows its publication date, passage and byline evidence.
 4. Open either saved live search in **Demo gallery**. **Copy evidence note** carries its finding, source quotation, link and remaining uncertainty. **Download .rl** gives you the database behind the screen.
 
+## Does the second source add evidence?
+
+Open **Compare two sources** from the home page. Start with Reuters and add Ars Technica. Both report the METR timing figure and the comparison shows **+0 new origins**. Choose **Higgs discovery**. Starting with the ATLAS paper and adding the CMS paper gives **+1**. Both papers are on arXiv, but the collaborations recorded collisions with different detectors. Starting with the CERN announcement and adding either paper gives **+0** because the announcement already covers both detectors. Click **Traced** to inspect the exact passage behind a cell.
+
+This read-only comparison uses verified measurement origins for one claim in the baseline investigation. It labels missing evidence and the six-hop traversal bound. Candidate text, bylines and verified statements alone cannot identify a collection of observations. [Comparison query](queries/compare_origins.cypher) · [Source ledger](docs/sources.md#two-detectors-at-cern)
+
+The packaged store works offline. To repeat the comparison from a checkout or from the browser’s **Download this investigation** file, run the following command with the file’s path.
+
+```sh
+uv run --frozen python -m second_source.cli compare fixtures/higgs.rl boson atlas cms
+```
+
+The JSON includes `added: 1`, `shared: 0`, `total: 2` and a source passage for each detector. Rebuild the file with `uv run --frozen python -m second_source.cli seed higgs fixtures/higgs.rl`.
+
 ## How this entry uses Relate
 
 Second Source uses **embedded Python, single-file mode**. Each investigation has its own persistent Relate database so a reader can download the same graph the browser queried. A passage can cite an earlier passage, report a measurement, or quote a post. Measurements link to studies and to the observations they used. Those links let Cypher group wire copies, count distinct evidence and recompute support when a reader excludes a source. [Schema diagram](openspec/changes/build-second-source/design.md) · [Named queries](queries/)

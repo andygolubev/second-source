@@ -2,6 +2,7 @@ import argparse
 import json
 from pathlib import Path
 from .graph import SEEDS, build, connection, fixture, view
+from .comparison import compare_sources
 from .news import NEWS_CASES, ingest_news, news_view
 
 
@@ -14,6 +15,11 @@ def main():
     inspect = commands.add_parser("inspect")
     inspect.add_argument("path", type=Path)
     inspect.add_argument("claim")
+    compare = commands.add_parser("compare", help="Compare the measurement origins behind two documents")
+    compare.add_argument("path", type=Path)
+    compare.add_argument("claim")
+    compare.add_argument("first")
+    compare.add_argument("second")
     news = commands.add_parser("news")
     news.add_argument("path", type=Path)
     args = parser.parse_args()
@@ -29,6 +35,13 @@ def main():
             if args.command == "news":
                 result = news_view(db)
                 print(json.dumps(result["snapshots"], indent=2))
+                return
+            if args.command == "compare":
+                try:
+                    result = compare_sources(db, args.claim, args.first, args.second)
+                except (KeyError, ValueError) as error:
+                    parser.error(str(error))
+                print(json.dumps(result, indent=2, ensure_ascii=False))
                 return
             v = view(db, args.claim)
             print(json.dumps({k: v[k] for k in ("claim", "after", "paths")}, indent=2))

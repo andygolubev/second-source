@@ -7,6 +7,7 @@ from datetime import date
 from pathlib import Path
 
 from flask import Flask, abort, jsonify, redirect, render_template, request, send_file
+from .comparison import compare_sources
 from .news import NEWS_CASES, news_view
 from .graph import ROOT, LOCK, SEEDS, connection, view, catalog, dependents, filters, rows, query
 
@@ -33,7 +34,7 @@ def create_app(directory=None, live=False, *, reference_fixtures=None):
     if reference_fixtures is None:
         reference_fixtures = os.environ.get("SECOND_SOURCE_REFERENCE_FIXTURES") == "1"
     news_cases = NEWS_CASES if reference_fixtures else ("elmo",)
-    evidence_cases = SEEDS if reference_fixtures else ("metr", "social")
+    evidence_cases = SEEDS if reference_fixtures else ("metr", "social", "higgs")
     live_pattern = re.compile(r"live-[0-9a-f]{32}")
 
     def store(case, *, include_news=False):
@@ -131,6 +132,25 @@ def create_app(directory=None, live=False, *, reference_fixtures=None):
             path=next(iter(selection), None),
             wording=wording, headline=headline, change=next(e for e in wording["wording"] if e["claim"] == headline),
         )
+
+    @app.get("/compare")
+    def compare():
+        case = request.args.get("case", "metr")
+        claim = request.args.get("claim", "timing" if case == "metr" else "boson" if case == "higgs" else "claim")
+        first = request.args.get("first")
+        second = request.args.get("second")
+        if first is None and second is None:
+            first, second = {("metr", "timing"): ("wire", "ars"),
+                             ("higgs", "boson"): ("atlas", "cms")}.get((case, claim), (None, None))
+        with connection(store(case), read_only=True) as db:
+            try:
+                result = compare_sources(db, claim, first, second)
+            except KeyError:
+                abort(404)
+            except ValueError as error:
+                result = compare_sources(db, claim, first)
+                return render_template("compare.html", result=result, case=case, error=str(error)), 400
+        return render_template("compare.html", result=result, case=case)
 
     @app.get("/api/cases")
     def cases():

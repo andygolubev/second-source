@@ -58,6 +58,7 @@ async function refresh() {
     ["result-note", "map-note-slot", "prepared-note-slot"],
     ["evidence-controls", "map-controls", "prepared-controls"],
     ["export", "map-actions", "evidence-controls"],
+    ["compare-sources", "map-actions", "evidence-controls"],
     ["passage-lookup", "map-lookup", "prepared-lookup"],
     ["dependency-fields", "map-dependencies", "prepared-dependencies"],
   ]) {
@@ -138,6 +139,8 @@ async function refresh() {
   ex.parentElement.hidden = liveCase && !selectable.length && !state.exclude;
   $("evidence-controls").hidden = liveCase && $("claim").parentElement.hidden && ex.parentElement.hidden;
   $("restore").hidden = !state.exclude;
+  $("compare-sources").hidden = Boolean(state.exclude) || new Set(selectable.map(r => r.source.id)).size < 2;
+  $("compare-sources").href = "/compare?" + new URLSearchParams({case: state.case, claim: state.claim});
   $("export").href = api("export");
   $("map-note").textContent =
     data.after.origins === 0

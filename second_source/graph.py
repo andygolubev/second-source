@@ -17,7 +17,7 @@ from .cloud_storage import checkpoint
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCK = RLock()
-SEEDS = ("metr", "synthetic", "social")
+SEEDS = ("metr", "synthetic", "social", "higgs")
 
 
 @contextmanager

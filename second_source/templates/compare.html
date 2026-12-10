@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compare two sources · Second Source</title>
+  <link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/compare.css">
+</head>
+<body class="compare-page">
+<a href="#comparison" class="skip">Skip to comparison</a>
+<header class="bar"><a class="brand" href="/"><img src="/static/images/source-mark.svg" alt="" width="32" height="27">Second Source</a><a href="/gallery">Demo gallery</a></header>
+<main id="comparison">
+  <header class="compare-heading"><h1>What does the second source add?</h1>
+    <p>Pick two documents. Follow each one back to the observations behind the claim.</p>
+    <nav aria-label="Example comparisons">
+      <a href="{{ url_for('compare', case='metr', claim='timing', first='wire', second='ars') }}"{% if case == 'metr' and result.claim.id == 'timing' %} aria-current="page"{% endif %}>AI coding trial</a>
+      <a href="{{ url_for('compare', case='higgs', claim='boson', first='atlas', second='cms') }}"{% if case == 'higgs' %} aria-current="page"{% endif %}>Higgs discovery</a>
+    </nav>
+  </header>
+  <section class="compare-sheet" aria-labelledby="claim">
+    <h2 id="claim">{{ result.claim.title }}</h2>
+    {% if result.claim.scope != result.claim.title %}<p class="compare-scope">{{ result.claim.scope }}</p>{% endif %}
+    {% if error %}<p role="alert">{{ error }}. Choose another document below.</p>{% endif %}
+    {% if result.pair %}
+    <form method="get" action="{{ url_for('compare') }}#result" class="compare-form">
+      <input type="hidden" name="case" value="{{ case }}"><input type="hidden" name="claim" value="{{ result.claim.id }}">
+      {% for field, caption in [('first','Start with'),('second','Then add')] %}
+      {% set current = result.pair[loop.index0].id %}<label>{{ caption }}<select name="{{ field }}">
+        {% for doc in result.documents %}<option value="{{ doc.id }}"{% if doc.id == current %} selected{% endif %}>{{ doc.label }}{% if result.documents|selectattr('label','equalto',doc.label)|list|length > 1 %} · {{ doc.title }}{% endif %}</option>{% endfor %}
+      </select></label>
+      {% endfor %}
+      <button type="submit">Compare sources</button>
+    </form>
+    {% set a,b = result.pair %}
+    <div class="compare-result" id="result">
+      <div class="gain" data-gain="{{ result.added }}">+{{ result.added }} <span>new verified {{ 'origin' if result.added == 1 else 'origins' }}</span></div>
+      <div><h3>{% if not result.baseline or not result.next_count %}The comparison has an evidence gap.{% elif result.warnings %}Some attribution is still open.{% elif result.added and result.shared %}The second source adds evidence and shares some.{% elif result.added %}The second source brings a separate collection.{% else %}The second source reaches evidence you already have.{% endif %}</h3>
+        <p>{{ result.baseline }} verified {{ 'origin' if result.baseline == 1 else 'origins' }} with the first document · {{ result.total }} across both · {{ result.shared }} shared.</p>
+      </div>
+    </div>
+    {% if not result.total %}<p>These two documents have no verified measurement origin for this claim.</p>{% endif %}
+    {% if not result.baseline or not result.next_count %}<p>At least one document lacks a verified route to a measurement origin. Whether its underlying data overlap remains open.</p>{% endif %}
+    {% for warning in result.warnings %}<p class="compare-warning">{{ warning }}</p>{% endfor %}
+    {% if result.origins %}
+    <table class="origin-grid"><caption>Which document reaches each collection?</caption>
+      <thead><tr><th scope="col">Evidence origin</th><th scope="col">{{ a.label }}</th><th scope="col">{{ b.label }}</th></tr></thead>
+      <tbody>{% for origin in result.origins %}<tr><th scope="row">{{ origin.title }}</th>
+      {% for doc in result.pair %}<td>{% if doc.id in origin.proofs|map(attribute='document')|list %}<a href="#proof-{{ loop.index }}-{{ origin.id }}"><span aria-hidden="true">● </span>Traced</a>{% else %}<span class="untraced">No verified path</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+    <h3 class="proof-title">Read the source passages</h3>
+    {% for origin in result.origins %}
+      <section class="origin-card"><h4>{{ origin.title }}</h4>
+        {% for proof in origin.proofs %}{% set doc = a if proof.document == a.id else b %}
+          <div class="proof" id="proof-{{ 1 if doc.id == a.id else 2 }}-{{ origin.id }}">
+            <strong>{{ doc.label }} → {{ proof.measurement }}</strong>
+            <ol>{% for p in proof.path %}<li><q>{{ p.text }}</q> <a href="{{ p.url }}" rel="noopener noreferrer">{{ p.label }} ↗</a>{% if p.why %}<small class="source-context">{{ p.why }}</small>{% endif %}</li>{% endfor %}</ol>
+          </div>{% endfor %}
+      </section>
+    {% endfor %}{% endif %}
+    {% else %}<p>This claim needs at least two documents with passages before their measurement origins can be compared.</p>{% endif %}
+    <div class="compare-foot"><a href="{{ url_for('index', case=case, claim=result.claim.id) }}">Open the full investigation →</a>
+      <a href="{{ url_for('export', case=case) }}" download>Download this investigation (.rl) ↓</a></div>
+  </section>
+</main>
+{% include 'site-footer.html' %}
+</body></html>

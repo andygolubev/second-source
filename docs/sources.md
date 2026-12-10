@@ -16,6 +16,12 @@ The synthetic case uses invented tools, tasks, documents and example.org address
 
 The METR overview lists Joel Becker, Nate Rush, Beth Barnes and David Rein. The same four researchers authored the paper. The reporting-credit query counts the research team once across those two documents and Reuters once across the wire and its reprint. Evidence origins are counted separately from reporting credits. [Overview and contributors](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/) · [Paper authors](https://arxiv.org/abs/2507.09089)
 
+## Two detectors at CERN
+
+The measurement origin here is a detector's 2011–2012 collision-data campaign. ATLAS and CMS recorded separate collections at different collision points of the same accelerator. Counting two origins expresses this collection-level distinction. It makes no assumption that all systematic uncertainties are statistically independent. The first public versions of both papers on July 31 are pinned in the fixture. [ATLAS paper](https://arxiv.org/abs/1207.7214v1) · [CMS paper](https://arxiv.org/abs/1207.7235v1)
+
+The CERN release is dated July 4 in its text. It reports the two preliminary results presented at the seminar. We model those as two preliminary measurements and the papers’ later fitted values as two more measurements using the respective campaigns. The release predates both papers and the graph contains no citation from it to either publication. [CERN release](https://repository.cern/records/tk9t9-k4z54) · [CERN openlab announcement](https://openlab-archive-iv-v.web.cern.ch/openlab-archive-iv-v/node/799.html) · [Curated data](../fixtures/higgs.json)
+
 ## Bluesky quote-posts
 
 On November 26, 2026, we checked three public records through Bluesky’s public API. The two July 12 posts both embed the July 10 METR record. The fixture preserves the embedded record URI and content identifier (CID), UTC timestamps, short excerpts and public links. Its two branches are selected examples. The meaning-change labels are editorial readings of the visible words. [Original METR post](https://bsky.app/profile/metr.org/post/3ltn3t3amms2x) · [Job-performance wording](https://bsky.app/profile/rogueren.net/post/3ltqhc5ct522v) · [Test-specific wording](https://bsky.app/profile/elsieyork.bsky.social/post/3ltqzr5wlnc2l)
