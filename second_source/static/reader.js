@@ -116,6 +116,11 @@ function showResearchActivity(steps) {
   list.scrollTop = list.scrollHeight;
 }
 $("new").onclick = () => openResearch();
+const readingSearch = $("reading-search");
+if (readingSearch) readingSearch.onclick = () => {
+  const fields = readingSearch.dataset;
+  openResearch(fields.case ? {case: fields.case, claim: fields.claim} : null, fields.question);
+};
 $("modal").addEventListener("cancel", (event) => {
   if (researchRunning) event.preventDefault();
 });

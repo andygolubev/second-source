@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 from .graph import SEEDS, build, connection, fixture, view
 from .comparison import compare_sources
+from .reading import next_sources
 from .news import NEWS_CASES, ingest_news, news_view
 
 
@@ -20,6 +21,11 @@ def main():
     compare.add_argument("claim")
     compare.add_argument("first")
     compare.add_argument("second")
+    reading = commands.add_parser("next-source", help="Rank unread documents by the evidence they add")
+    reading.add_argument("path", type=Path)
+    reading.add_argument("claim")
+    reading.add_argument("read", nargs="*", metavar="DOCUMENT")
+    reading.add_argument("--goal", choices=("datasets", "firsthand"), default="datasets")
     news = commands.add_parser("news")
     news.add_argument("path", type=Path)
     args = parser.parse_args()
@@ -36,9 +42,12 @@ def main():
                 result = news_view(db)
                 print(json.dumps(result["snapshots"], indent=2))
                 return
-            if args.command == "compare":
+            if args.command in ("compare", "next-source"):
                 try:
-                    result = compare_sources(db, args.claim, args.first, args.second)
+                    if args.command == "next-source":
+                        result = next_sources(db, args.claim, args.read, args.goal)
+                    else:
+                        result = compare_sources(db, args.claim, args.first, args.second)
                 except (KeyError, ValueError) as error:
                     parser.error(str(error))
                 print(json.dumps(result, indent=2, ensure_ascii=False))

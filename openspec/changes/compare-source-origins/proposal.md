@@ -7,6 +7,7 @@ An editor with one source in hand needs to decide whether a second link contribu
 - Compare two documents under one scoped claim and inspect the observations each reaches.
 - Provide a keyless demonstration with real examples of repeated and separately collected evidence.
 - Link the result to passages, a portable investigation and a reproducible command.
+- Let editors mark several sources as read and choose their next source by the new observations or firsthand accounts it contributes. Keep untraced leads visible.
 
 ## Capabilities
 

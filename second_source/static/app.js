@@ -59,6 +59,7 @@ async function refresh() {
     ["evidence-controls", "map-controls", "prepared-controls"],
     ["export", "map-actions", "evidence-controls"],
     ["compare-sources", "map-actions", "evidence-controls"],
+    ["choose-next-source", "map-actions", "evidence-controls"],
     ["passage-lookup", "map-lookup", "prepared-lookup"],
     ["dependency-fields", "map-dependencies", "prepared-dependencies"],
   ]) {
@@ -141,6 +142,8 @@ async function refresh() {
   $("restore").hidden = !state.exclude;
   $("compare-sources").hidden = Boolean(state.exclude) || new Set(selectable.map(r => r.source.id)).size < 2;
   $("compare-sources").href = "/compare?" + new URLSearchParams({case: state.case, claim: state.claim});
+  $("choose-next-source").hidden = Boolean(state.exclude) || !(selectable.length || data.leads.length || data.source_map?.discoveries.length);
+  $("choose-next-source").href = readingListUrl();
   $("export").href = api("export");
   $("map-note").textContent =
     data.after.origins === 0
@@ -323,6 +326,11 @@ function sourceLink(url, title) {
   }
   return a;
 }
+function readingListUrl(documentId) {
+  const params = new URLSearchParams({case: state.case, claim: state.claim});
+  if (documentId) params.set("read", documentId);
+  return "/next-source?" + params;
+}
 function inspect(id) {
   for (const [key, card] of evidenceCards) card.setAttribute("aria-pressed", String(key === id));
   $("inspection-kind").textContent = "Passage inspector";
@@ -342,6 +350,11 @@ function inspect(id) {
     el("br"),
     button("Set aside this document", () => setAside("documents", r.source.id)),
   );
+  if (!state.exclude) {
+    const next = el("a", "I’ve read this. What’s next? →");
+    next.href = readingListUrl(r.source.id);
+    area.append(el("br"), next);
+  }
 }
 function setAside(key, value) {
   state.exclude = JSON.stringify([key, value]);

@@ -1,0 +1,36 @@
+{
+  "id": "m87", "kind": "Prepared", "title": "The ring around M87*",
+  "claims": [{
+    "id": "ring", "kind": "Radio observation",
+    "title": "Event Horizon Telescope images of M87* show a bright ring.",
+    "scope": "Radio observations of the central object in galaxy M87 at about 1.3 mm. Each observing campaign is one collection. A new reconstruction can change the image without collecting more light.",
+    "search_scope": "ring-shaped emission around M87* in a separately recorded Event Horizon Telescope observing campaign"
+  }],
+  "studies": [
+    {"id":"eht-2017","title":"EHT imaging of M87* in April 2017"},
+    {"id":"primo-analysis","title":"PRIMO reanalysis of the 2017 EHT data"},
+    {"id":"eht-2018","title":"EHT imaging of M87* in April 2018"}
+  ],
+  "origins": [
+    {"id":"m87-2017","title":"April 2017 EHT observations"},
+    {"id":"m87-2018","title":"April 2018 EHT observations"}
+  ],
+  "measurements": [
+    {"id":"first-image","title":"Ring in the 2017 campaign images","study":"eht-2017","origins":["m87-2017"]},
+    {"id":"primo-image","title":"Thin ring in the PRIMO reconstruction","study":"primo-analysis","origins":["m87-2017"]},
+    {"id":"second-image","title":"Ring in the 2018 campaign images","study":"eht-2018","origins":["m87-2018"]}
+  ],
+  "documents": [
+    {"id":"nsf","short_title":"NSF announcement","publisher":"NSF","title":"Astronomers capture first image of a black hole","date":"2019-04-10","url":"https://www.nsf.gov/news/astronomers-capture-first-image-black-hole"},
+    {"id":"imaging","short_title":"EHT imaging paper","publisher":"arXiv","reporter":"Event Horizon Telescope Collaboration","title":"First M87 Event Horizon Telescope Results. IV. Imaging the Central Supermassive Black Hole","date":"2019-06-26","url":"https://arxiv.org/abs/1906.11241v1"},
+    {"id":"primo","short_title":"PRIMO reanalysis","publisher":"arXiv","reporter":"PRIMO authors","title":"The Image of the M87 Black Hole Reconstructed with PRIMO","date":"2023-04-12","url":"https://arxiv.org/abs/2304.06079v1"},
+    {"id":"followup","short_title":"EHT follow-up paper","publisher":"Astronomy & Astrophysics","reporter":"Event Horizon Telescope Collaboration","title":"The persistent shadow of the supermassive black hole of M 87. I. Observations, calibration, imaging, and analysis","date":"2024-01-18","url":"https://doi.org/10.1051/0004-6361/202347932"}
+  ],
+  "passages": [
+    {"id":"nsf-ring","document":"nsf","claim":"ring","text":"a ring-like structure with a dark central region","why":"The April 2019 release identifies the EHT result and NSF’s role in funding the work. The source of the observations was the EHT campaign.","reports":["first-image"]},
+    {"id":"original-ring","document":"imaging","claim":"ring","text":"The ring is persistent across four observing nights","why":"The collaboration identifies its April 2017 observations. Four teams reconstructed images independently from that campaign.","reports":["first-image"],"firsthand_origins":["m87-2017"]},
+    {"id":"reconstructed-ring","document":"primo","claim":"ring","text":"We present a new reconstruction of the Event Horizon Telescope (EHT) image of the M87 black hole from the 2017 data set.","why":"The abstract explicitly identifies the reused EHT data and the thin ring in the authors’ new reconstruction. The result is a separate analysis of the same observations.","reports":["primo-image"]},
+    {"id":"later-ring","document":"followup","claim":"ring","text":"ring-like models are strongly preferred by the 2018 data","why":"The collaboration describes observations from April 2018 and tests the image structure on that campaign’s data.","reports":["second-image"],"firsthand_origins":["m87-2018"]},
+    {"id":"earlier-comparison","document":"followup","claim":"ring","text":"the diameter obtained from the previous 2017 observations","why":"The abstract compares the new ring with the previously published 2017 result. This passage points back to the earlier campaign.","reports":["first-image"]}
+  ]
+}

@@ -277,6 +277,8 @@ function renderLiveMap(investigation) {
       "Open original article on " + publisher(doc),
     );
     $("reader-article").textContent = doc.title;
+    $("reader-next").hidden = Boolean(state.exclude);
+    $("reader-next").href = readingListUrl(doc.id);
     const excerpts = matches.get(doc.id);
     const nav = $("live-map-quotes");
     nav.replaceChildren();

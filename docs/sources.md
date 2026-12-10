@@ -22,6 +22,19 @@ The measurement origin here is a detector's 2011–2012 collision-data campaign.
 
 The CERN release is dated July 4 in its text. It reports the two preliminary results presented at the seminar. We model those as two preliminary measurements and the papers’ later fitted values as two more measurements using the respective campaigns. The release predates both papers and the graph contains no citation from it to either publication. [CERN release](https://repository.cern/records/tk9t9-k4z54) · [CERN openlab announcement](https://openlab-archive-iv-v.web.cern.ch/openlab-archive-iv-v/node/799.html) · [Curated data](../fixtures/higgs.json)
 
+ATLAS and CMS each published their own collecting team’s account. The selected CERN passage is the press office’s summary of two presentations. A press release can identify both datasets without being either collaboration’s measurement report. The reading list counts a firsthand account only where a specific passage explicitly attests to its own collection.
+
+## M87 observing campaigns
+
+The scope is the bright ring in radio images of the central object in M87. One dataset here means one observing campaign. Several observing nights and several image-processing teams contribute to a campaign. The table records the expected membership used to check the ranking. [Annotated fixture](../fixtures/m87.json)
+
+| Selected source | Observation campaigns reached | Firsthand contribution |
+| --- | --- | --- |
+| NSF’s 2019 announcement credits EHT for the ring image. | April 2017 | NSF describes the collaboration’s result and its own funding role. [Release](https://www.nsf.gov/news/astronomers-capture-first-image-black-hole) |
+| EHT’s first imaging paper identifies the data and describes four teams reconstructing images. The date in the case is the arXiv version date. | April 2017 | The collaboration describes its observations and imaging methods. [Imaging paper v1](https://arxiv.org/abs/1906.11241v1) |
+| The PRIMO authors explicitly identify the data reused for their new reconstruction. | April 2017 | The paper is an original analysis. Its selected passage attributes the observations to the earlier campaign. [PRIMO paper v1](https://arxiv.org/abs/2304.06079v1) |
+| EHT’s follow-up paper describes the 2018 observations and compares the ring with the previously reported 2017 measurement. | April 2017 and April 2018 | The selected 2018 result is the team’s own new observation. The comparison passage refers to the earlier result. [Follow-up paper](https://doi.org/10.1051/0004-6361/202347932) · [Team announcement](https://eventhorizontelescope.org/M87-one-year-later-proof-of-a-persistent-black-hole-shadow) |
+
 ## Bluesky quote-posts
 
 On November 26, 2026, we checked three public records through Bluesky’s public API. The two July 12 posts both embed the July 10 METR record. The fixture preserves the embedded record URI and content identifier (CID), UTC timestamps, short excerpts and public links. Its two branches are selected examples. The meaning-change labels are editorial readings of the visible words. [Original METR post](https://bsky.app/profile/metr.org/post/3ltn3t3amms2x) · [Job-performance wording](https://bsky.app/profile/rogueren.net/post/3ltqhc5ct522v) · [Test-specific wording](https://bsky.app/profile/elsieyork.bsky.social/post/3ltqzr5wlnc2l)
@@ -30,6 +43,6 @@ Each passage expresses a scoped claim. `QUOTES_POST` points from a later passage
 
 ## Tools and assistance
 
-The homepage walkthrough shows the curated trial, quote-post and newsroom credit cases, a fresh hosted search and a saved gallery investigation. The search returned one Xinhua page with three passages. The closing counts were queried from the downloaded timing store. Playwright captured the browser, FFmpeg edited the footage, and Kokoro-82M generated the English voiceover locally. English captions accompany the film. [Recorded investigation](https://second-source.info/?case=live-6d5915c4dfb4afbad74bd9e2faf84996&claim=claim#live-map) · [Kokoro model card](https://huggingface.co/hexgrad/Kokoro-82M)
+The homepage walkthrough shows the curated trial, the CERN reading list, a recorded hosted search and a saved gallery investigation. The search returned one Xinhua page with three passages. The closing counts were queried from the downloaded timing store. Playwright captured the browser, FFmpeg edited the footage, and Kokoro-82M generated the English voiceover locally. English captions accompany the film. [Recorded investigation](https://second-source.info/?case=live-6d5915c4dfb4afbad74bd9e2faf84996&claim=claim#live-map) · [Kokoro model card](https://huggingface.co/hexgrad/Kokoro-82M)
 
 Codex substantially assisted with planning, implementation, source inspection, test development and documentation. OpenSpec tracked the change. Relate runs all graph queries. Flask and Waitress serve the reader, Pydantic validates inference output, and Playwright exercises the UI. Optional live research uses Tavily and Nebius Token Factory. The paper-trail illustration was generated with OpenAI ImageGen. The interface uses Inter and Barlow Condensed. These fonts and STIX Two Text are bundled under the included SIL Open Font Licenses. [Font licenses](../second_source/static/fonts/) · [Relate SDK](https://github.com/relatedb/relate) · [OpenSpec](https://github.com/Fission-AI/OpenSpec)

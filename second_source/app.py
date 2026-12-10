@@ -6,8 +6,9 @@ import re
 from datetime import date
 from pathlib import Path
 
-from flask import Flask, abort, jsonify, redirect, render_template, request, send_file
+from flask import Flask, abort, jsonify, redirect, render_template, request, send_file, url_for
 from .comparison import compare_sources
+from .reading import next_sources
 from .news import NEWS_CASES, news_view
 from .graph import ROOT, LOCK, SEEDS, connection, view, catalog, dependents, filters, rows, query
 
@@ -34,7 +35,7 @@ def create_app(directory=None, live=False, *, reference_fixtures=None):
     if reference_fixtures is None:
         reference_fixtures = os.environ.get("SECOND_SOURCE_REFERENCE_FIXTURES") == "1"
     news_cases = NEWS_CASES if reference_fixtures else ("elmo",)
-    evidence_cases = SEEDS if reference_fixtures else ("metr", "social", "higgs")
+    evidence_cases = SEEDS if reference_fixtures else ("metr", "social", "higgs", "m87")
     live_pattern = re.compile(r"live-[0-9a-f]{32}")
 
     def store(case, *, include_news=False):
@@ -136,7 +137,7 @@ def create_app(directory=None, live=False, *, reference_fixtures=None):
     @app.get("/compare")
     def compare():
         case = request.args.get("case", "metr")
-        claim = request.args.get("claim", "timing" if case == "metr" else "boson" if case == "higgs" else "claim")
+        claim = request.args.get("claim", {"metr": "timing", "higgs": "boson", "m87": "ring"}.get(case, "claim"))
         first = request.args.get("first")
         second = request.args.get("second")
         if first is None and second is None:
@@ -151,6 +152,33 @@ def create_app(directory=None, live=False, *, reference_fixtures=None):
                 result = compare_sources(db, claim, first)
                 return render_template("compare.html", result=result, case=case, error=str(error)), 400
         return render_template("compare.html", result=result, case=case)
+
+    def reading_result(case):
+        with connection(store(case), read_only=True) as db:
+            claim = request.args.get("claim")
+            if claim is None:
+                claims = catalog(db, "Claim")
+                if not claims:
+                    abort(404)
+                claim = "timing" if any(c["id"] == "timing" for c in claims) else claims[0]["id"]
+            try:
+                return next_sources(db, claim, request.args.getlist("read"), request.args.get("goal", "datasets"))
+            except KeyError:
+                abort(404)
+            except ValueError as error:
+                abort(400, description=str(error))
+
+    @app.get("/next-source")
+    def next_source():
+        if not request.args:
+            return redirect(url_for("next_source", case="higgs", claim="boson", read="atlas"))
+        case = request.args.get("case", "higgs")
+        return render_template("next-source.html", result=reading_result(case), case=case,
+                               gallery_example=case in GALLERY_CASES, live_enabled=live)
+
+    @app.get("/api/<case>/next-source")
+    def reading_api(case):
+        return jsonify(reading_result(case))
 
     @app.get("/api/cases")
     def cases():

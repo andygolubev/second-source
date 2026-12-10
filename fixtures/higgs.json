@@ -26,8 +26,8 @@
     {"id":"cern","publisher":"CERN","short_title":"CERN announcement","reporter":"CERN","title":"CERN experiments observe particle consistent with long-sought Higgs boson","date":"2012-07-04","url":"https://repository.cern/records/tk9t9-k4z54"}
   ],
   "passages": [
-    {"id":"atlas-result","document":"atlas","claim":"boson","text":"Clear evidence for the production of a neutral boson with a measured mass of 126.0","why":"The ATLAS paper reports its own collision sample and a fitted mass in GeV. The abstract gives statistical and systematic uncertainties.","reports":["atlas-fit"]},
-    {"id":"cms-result","document":"cms","claim":"boson","text":"at a mass near 125 GeV, signalling the production of a new particle.","why":"The CMS paper reports its own detector sample and a fitted mass of 125.3 GeV. Both primary papers appeared on arXiv.","reports":["cms-fit"]},
+    {"id":"atlas-result","document":"atlas","claim":"boson","text":"Clear evidence for the production of a neutral boson with a measured mass of 126.0","why":"The ATLAS paper reports its own collision sample and a fitted mass in GeV. The abstract gives statistical and systematic uncertainties.","reports":["atlas-fit"],"firsthand_origins":["atlas-data"]},
+    {"id":"cms-result","document":"cms","claim":"boson","text":"at a mass near 125 GeV, signalling the production of a new particle.","why":"The CMS paper reports its own detector sample and a fitted mass of 125.3 GeV. Both primary papers appeared on arXiv.","reports":["cms-fit"],"firsthand_origins":["cms-data"]},
     {"id":"cern-observations","document":"cern","claim":"boson","text":"Both experiments observe a new particle in the mass region around 125-126 GeV.","why":"CERN names ATLAS and CMS and gives the preliminary signal from each. Those observations came from the same two detector campaigns later described in the papers.","reports":["atlas-july4","cms-july4"]}
   ]
 }

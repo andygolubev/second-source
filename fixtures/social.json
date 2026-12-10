@@ -15,7 +15,7 @@
     {"id": "qualified", "publisher": "@elsieyork.bsky.social", "title": "Quote-post referring to the test", "url": "https://bsky.app/profile/elsieyork.bsky.social/post/3ltqzr5wlnc2l", "date": "2025-07-12", "published_at": "2025-07-12T09:19:59.119Z", "quoted_uri": "at://did:plc:dll3hepzq76nymel5c3yt6nk/app.bsky.feed.post/3ltn3t3amms2x", "quoted_cid": "bafyreif63ykwtnggvqdmk57fbq4khfpkvykiwngmsnofvs7bv2rikr4aym"}
   ],
   "passages": [
-    {"id":"original","document":"announcement","claim":"study","text":"they were actually 19% slower when they had access to AI than when they didn't.","context_excerpt":"experienced open-source developers","why":"METR reports its own randomized comparison of completion times among experienced open-source developers.","reports":["timing"]},
+    {"id":"original","document":"announcement","claim":"study","text":"they were actually 19% slower when they had access to AI than when they didn't.","context_excerpt":"experienced open-source developers","why":"METR reports its own randomized comparison of completion times among experienced open-source developers.","reports":["timing"],"firsthand_origins":["cohort"]},
     {"id":"broader","document":"general","claim":"job","text":"AI makes you worse at your job.","why":"This post quotes the study announcement and adds a general statement about job performance."},
     {"id":"scoped","document":"qualified","claim":"study","text":"in this test, it was actually slower","why":"The writer explicitly limits the comparison to the quoted test.","via":["original"]}
   ],

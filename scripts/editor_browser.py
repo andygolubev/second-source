@@ -9,6 +9,56 @@ from playwright.sync_api import expect
 from second_source.graph import connection, counts, filters
 
 
+def check_reading_list(page, base):
+    page.goto(base + "/")
+    page.get_by_role("link", name="Choose your next source").click()
+    totals = page.locator("[data-total]")
+    expect(totals).to_have_text(["1", "1"])
+    cern = page.locator("#candidate-cern")
+    expect(cern.locator("[data-gain-datasets]")).to_have_attribute("data-gain-datasets", "1")
+    expect(cern.locator("[data-gain-firsthand]")).to_have_attribute("data-gain-firsthand", "0")
+    cern.get_by_role("link", name="Mark CERN announcement as read").press("Enter")
+    expect(totals).to_have_text(["2", "1"])
+    cms = page.locator("#candidate-cms")
+    expect(cms.locator("[data-gain-datasets]")).to_have_attribute("data-gain-datasets", "0")
+    expect(cms.locator("[data-gain-firsthand]")).to_have_attribute("data-gain-firsthand", "1")
+    cms.locator("summary").press("Enter")
+    expect(cms.locator("blockquote")).to_contain_text("near 125 GeV")
+    bookmark = page.url
+    cms.locator(".rd-cross").click()
+    expect(page.locator("#proof-cern-cms-data blockquote")).to_be_visible()
+    expect(page.locator("#proof-cern-cms-data blockquote")).to_contain_text("Both experiments")
+    cms.get_by_role("link", name="Mark CMS paper as read").click()
+    expect(totals).to_have_text(["2", "2"])
+    expect(page.get_by_text("All sources marked as read")).to_be_visible()
+    page.reload()
+    expect(totals).to_have_text(["2", "2"])
+    page.get_by_role("link", name="Remove CMS paper from reading list").click()
+    expect(totals).to_have_text(["2", "1"])
+    page.goto(bookmark)
+    expect(cms.locator("[data-gain-firsthand]")).to_have_attribute("data-gain-firsthand", "1")
+    page.get_by_role("button", name="Find more evidence").click()
+    expect(page.locator("#live-query")).to_have_value(re.compile("separately collected dataset.*ATLAS"))
+    page.locator("#close-research").click()
+    page.get_by_role("link", name="Black hole image").click()
+    expect(page.locator(".rd-candidate").first).to_have_id("candidate-followup")
+    page.get_by_role("link", name="Firsthand accounts", exact=True).press("Enter")
+    expect(page.locator(".rd-candidate").first).to_have_id("candidate-imaging")
+    expect(page.locator("#candidate-primo [data-gain-datasets]")).to_have_attribute("data-gain-datasets", "0")
+    page.get_by_role("link", name="Clear", exact=True).click()
+    expect(totals).to_have_text(["0", "0"])
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.goto(base + "/?case=metr&claim=timing")
+    page.locator("#all-passages").get_by_role("button", name="Reuters", exact=True).click()
+    page.locator("#inspection").get_by_role("link", name="I’ve read this. What’s next?").click()
+    expect(page.locator("#read-wire")).to_be_visible()
+    expect(totals).to_have_text(["1", "0"])
+    page.goto(base + "/?case=gallery-apophis")
+    page.locator("#reader-next").click()
+    expect(page.locator(".rd-read > li")).to_have_count(1)
+    expect(totals).to_have_text(["0", "0"])
+
+
 def check_editor(browser, base):
     for width in (1280, 390):
         mobile = width == 390
@@ -18,6 +68,7 @@ def check_editor(browser, base):
         page = context.new_page()
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
+        check_reading_list(page, base)
         page.goto(base + "/")
         page.get_by_role("link", name="Compare two sources").click()
         expect(page.locator("[data-gain]")).to_have_attribute("data-gain", "0")
@@ -120,6 +171,7 @@ def check_editor(browser, base):
             page.wait_for_function("document.querySelector('video').currentTime > .4")
             assert video.evaluate("v => v.duration >= 90 && v.duration <= 110 && v.videoWidth === 1280")
             page.wait_for_function("document.querySelector('video track').track.cues?.length > 15")
+            assert video.evaluate("v => [...v.querySelector('track').track.cues].some(c => c.text.includes('One firsthand account'))")
             video.evaluate("v => { v.pause(); const c=v.querySelector('track').track.cues[12]; v.currentTime=(c.startTime+c.endTime)/2; }")
             page.wait_for_function("!document.querySelector('video').seeking && document.querySelector('video track').track.activeCues.length > 0")
         assert not errors, errors
@@ -127,6 +179,9 @@ def check_editor(browser, base):
     # These controls also submit ordinary GET forms before JavaScript loads.
     plain = browser.new_context(java_script_enabled=False)
     page = plain.new_page()
+    page.goto(base + "/next-source")
+    page.get_by_role("link", name="Mark CERN announcement as read").press("Enter")
+    expect(page.locator("[data-total]")).to_have_text(["2", "1"])
     page.goto(base + "/editor-challenge")
     page.locator("#aside-reuters").press("Space")
     expect(page.locator("[data-count]")).to_have_text(["4", "1", "1"])

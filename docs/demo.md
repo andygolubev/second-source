@@ -4,7 +4,7 @@
 
 **Title** — Second Source
 
-**Tagline** — Trace a repeated claim to the passage, study or observation behind it. Set a source aside to see which evidence survives.
+**Tagline** — Find the source worth opening next. Trace what adds new observations and what takes you to the people who collected them.
 
 **Project description**
 
@@ -12,7 +12,7 @@ A journalist checking a headline can open five articles and still have only one 
 
 In the Olympic cardboard-bed investigation, reporting from Tokyo and videos from Paris answer different questions. A video of athletes jumping on a bed can tell us about its strength. A claim about the organizers’ intentions needs a source that speaks to their decision. In our curated METR example, removing Reuters leaves another path to the observed timing result. Removing the originating study reduces support for that number to zero verified origins in the investigation.
 
-An editor can also compare two links before calling the second one corroboration. Adding Ars Technica to Reuters adds zero measurement origins for the AI timing claim. Adding the CMS paper to the ATLAS paper adds one separately collected detector dataset. Starting from CERN’s announcement changes that answer because the announcement already reports both experiments. Each result links to its supporting passages.
+An editor can mark sources as read and decide what to open next. Start with the ATLAS paper and add CERN’s announcement. You’ve traced two detector datasets but read only one detector team’s own account. The CMS paper adds zero new datasets and one firsthand account. Open its passage, then mark it as read. Each recommendation comes from comparing the stored evidence paths for this claim.
 
 Each investigation is a persistent Relate database. Named, parameterized Cypher queries traverse passage attribution, group shared measurements and observations, compute exclusions and find dependent claims. A reader can download the file behind the screen and rerun the same query offline. Live research follows source leads within a five-page limit and keeps unavailable material visible.
 
@@ -21,11 +21,11 @@ Each investigation is a persistent Relate database. Named, parameterized Cypher 
 | Devpost link | Destination |
 | --- | --- |
 | Repository | [andygolubev/second-source](https://github.com/andygolubev/second-source) |
-| Working demo | [Editor challenge](https://second-source.info/editor-challenge) · [Saved gallery](https://second-source.info/gallery) |
+| Working demo | [Choose your next source](https://second-source.info/next-source) · [Editor challenge](https://second-source.info/editor-challenge) · [Saved gallery](https://second-source.info/gallery) |
 | Live research | [New investigation](https://second-source.info/?new=1) |
 | Narrated product demo | [Watch with English captions](https://second-source.info/#how-it-works) · [MP4](../second_source/static/media/how-it-works.mp4) |
 | Graph and exclusion walkthrough | [Captioned MP4](second-source-demo.mp4) |
-| Inspectable database | [Download the timing case](https://second-source.info/api/metr/export) · [Download the Apophis investigation](https://second-source.info/api/gallery-apophis/export) |
+| Inspectable database | [Download the CERN reading case](https://second-source.info/api/higgs/export) · [Download the timing case](https://second-source.info/api/metr/export) |
 | Judge setup and model IDs | [Local startup](../README.md#run-locally) · [Live provider setup](../README.md#opt-in-to-live-research) |
 
 ## Narrated product demo
@@ -36,10 +36,18 @@ The 96-second film opens with the editor challenge. The live segment records a n
 | --- | --- |
 | 0–16s | “My editor asked for a second source. I found five links. Did I do my job?” Follow the MarketScreener edition to its Reuters credit. |
 | 16–36s | Set aside Reuters, restore the baseline, then set aside the trial. Read the graph’s counts for each selection. |
-| 36–47s | Compare the study announcement with the broader quote-post. Inspect the change from task time to job performance. |
-| 47–57s | Group 22 syndicated editions under NPR. Expand the list and inspect a station’s source. |
+| 36–46s | Start with the ATLAS paper marked as read. Open the CERN announcement’s card and mark it as read. The list reaches two detector datasets and one firsthand account. |
+| 46–57s | Inspect the CMS paper’s passage. It adds zero new datasets and one firsthand account. Mark it as read to see both collecting teams represented. |
 | 57–77s | Start the Eiffel Tower search. Follow retrieval and passage assessment, copy the evidence note, then open its exact passage. |
 | 77–96s | Open a saved gallery investigation, replay the timeline, download the timing case and reproduce the answer from the file. |
+
+## Check the recommendation
+
+The reading-list tests exercise all 56 possible selections across the three curated cases, comparing both gains for each of 124 unread-source choices. Expected origin memberships are listed independently in the test. Two saved live investigations also exercise abstention on ten pages with no verified measurement origin. These are checks of graph behavior on documented records. Live extraction accuracy needs its own evaluation. [Tests](../tests/test_next_source.py) · [Source ledger](sources.md)
+
+```sh
+uv run --frozen python -m unittest discover -s tests -p test_next_source.py -v
+```
 
 ## Graph and exclusion walkthrough
 

@@ -17,7 +17,7 @@ from .cloud_storage import checkpoint
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCK = RLock()
-SEEDS = ("metr", "synthetic", "social", "higgs")
+SEEDS = ("metr", "synthetic", "social", "higgs", "m87")
 
 
 @contextmanager
@@ -94,7 +94,7 @@ def document(db, doc):
 
 
 def passage(db, record, publisher, verified=True):
-    props = {k: v for k, v in record.items() if k not in ("via", "reports")}
+    props = {k: v for k, v in record.items() if k not in ("via", "reports", "firsthand_origins")}
     node(db, "Passage", dict(props, publisher=publisher))
     edge(db, "Passage", props["id"], "IN_DOCUMENT", "Document", props["document"])
     edge(
@@ -139,6 +139,9 @@ def ingest(db, case):
         for p in case["passages"]:
             passage(db, p, publishers[p["document"]])
         scopes = {p["id"]: p["claim"] for p in case["passages"]}
+        # Reimporting an edited passage also replaces its firsthand attestations.
+        db.execute("MATCH (p:Passage)-[r:FIRSTHAND_FOR]->(:Origin) WHERE p.id IN $ids DELETE r",
+                   {"ids": list(scopes)})
         for p in case["passages"]:
             for target in p.get("via", []):
                 if scopes[target] != p["claim"]:
@@ -146,6 +149,16 @@ def ingest(db, case):
                 edge(db, "Passage", p["id"], "ATTRIBUTES_TO", "Passage", target)
             for target in p.get("reports", []):
                 edge(db, "Passage", p["id"], "REPORTS", "Measurement", target)
+            if origins := p.get("firsthand_origins"):
+                attested = rows(db, """
+                    MATCH (p:Passage {id:$id})-[:REPORTS]->(m:Measurement)-[:USES]->(o:Origin)
+                    WHERE m.id IN $reports AND o.id IN $origins
+                    WITH DISTINCT p, o
+                    MERGE (p)-[:FIRSTHAND_FOR]->(o)
+                    RETURN o.id AS id
+                    """, id=p["id"], reports=p.get("reports", []), origins=origins)
+                if {o["id"] for o in attested} != set(origins):
+                    raise ValueError("Firsthand origins must belong to measurements reported directly by the passage")
         for quote in case.get("quote_posts", []):
             linked = rows(
                 db,

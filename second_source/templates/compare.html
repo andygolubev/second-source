@@ -58,7 +58,8 @@
       </section>
     {% endfor %}{% endif %}
     {% else %}<p>This claim needs at least two documents with passages before their measurement origins can be compared.</p>{% endif %}
-    <div class="compare-foot"><a href="{{ url_for('index', case=case, claim=result.claim.id) }}">Open the full investigation →</a>
+    <div class="compare-foot"><a href="{{ url_for('next_source', case=case, claim=result.claim.id, read=result.pair[0].id if result.pair else none) }}">Choose your next source →</a>
+      <a href="{{ url_for('index', case=case, claim=result.claim.id) }}">Open the full investigation →</a>
       <a href="{{ url_for('export', case=case) }}" download>Download this investigation (.rl) ↓</a></div>
   </section>
 </main>

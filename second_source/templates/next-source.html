@@ -1,0 +1,139 @@
+{% set claim = result.claim %}
+{% macro desk_url(ids, goal=result.goal) -%}{{ url_for('next_source', case=case, claim=claim.id, read=ids, goal=goal, _anchor='desk') }}{%- endmacro %}
+{% macro gains(doc) %}
+  <div class="rd-gains">
+    <span data-gain-datasets="{{ doc.new_datasets }}"><b>+{{ doc.new_datasets }}</b> new {{ 'dataset' if doc.new_datasets == 1 else 'datasets' }}</span>
+    <span data-gain-firsthand="{{ doc.new_firsthand }}"><b>+{{ doc.new_firsthand }}</b> firsthand {{ 'account' if doc.new_firsthand == 1 else 'accounts' }}</span>
+  </div>
+{% endmacro %}
+{% macro evidence(doc) %}
+  <div class="rd-evidence">
+    {% for proof in doc.proofs %}
+    <section class="rd-proof" id="proof-{{ doc.id }}-{{ proof.id }}" aria-label="{{ proof.title }}">
+      <h4>{{ proof.title }}</h4>
+      <p>{{ proof.study }} · {{ proof.measurement }}</p>
+      <ol>{% for step in proof.path %}<li>
+        <blockquote>{{ step.text }}</blockquote>
+        <a href="{{ step.url }}" rel="noopener noreferrer">{{ step.label }} ↗</a>
+        {% if step.why %}<span>{{ step.why }}</span>{% endif %}
+      </li>{% endfor %}</ol>
+      {% if proof.firsthand %}<p class="rd-role">The collecting team reports its own observations in this passage.</p>{% endif %}
+      {% for other in result.read if other.id != doc.id and other.id in proof.readers %}
+      <a class="rd-cross" href="#proof-{{ other.id }}-{{ proof.id }}">See the passage in {{ other.label }} from your list ↑</a>
+      {% endfor %}
+    </section>{% endfor %}
+    {% for gap in doc.gaps %}<div class="rd-gap"><strong>{{ gap.reason }}</strong>
+      {% if gap.text %}<blockquote>{{ gap.text }}</blockquote>{% endif %}
+    </div>{% endfor %}
+    <a href="{{ doc.url }}" rel="noopener noreferrer">Open original document ↗</a>
+  </div>
+{% endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Choose your next source · Second Source</title>
+  <link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/reader.css"><link rel="stylesheet" href="/static/reading.css">
+  <script src="/static/reader.js" defer></script>
+</head>
+<body class="reading-page">
+  <a class="skip" href="#desk">Skip to reading list</a>
+  <header class="bar rd-bar">
+    <a class="brand" href="/"><img src="/static/images/source-mark.svg" width="32" height="27" alt="">Second Source</a>
+    <nav aria-label="Investigations"><a href="/gallery">Demo gallery</a>{% include 'case-menu.html' %}</nav>
+  </header>
+  <main>
+    <div class="rd-hero">
+      <h1>Which source should I open next?</h1>
+      <p>Find new observations, or go straight to the people who collected them.</p>
+    </div>
+    <section class="rd-claim" aria-labelledby="scoped-claim">
+      <div class="rd-case">
+        <span>{{ 'Saved live investigation' if gallery_example else 'Live investigation' if case.startswith('live-') else 'Synthetic investigation' if case == 'synthetic' else 'Curated investigation' }}</span>
+        <nav aria-label="Try another case">
+          <a href="{{ url_for('next_source', case='higgs', claim='boson', read='atlas') }}"{% if case == 'higgs' %} aria-current="page"{% endif %}>Higgs discovery</a>
+          <a href="{{ url_for('next_source', case='metr', claim='timing', read='wire') }}"{% if case == 'metr' and claim.id == 'timing' %} aria-current="page"{% endif %}>AI coding trial</a>
+          <a href="{{ url_for('next_source', case='m87', claim='ring', read='nsf') }}"{% if case == 'm87' %} aria-current="page"{% endif %}>Black hole image</a>
+        </nav>
+      </div>
+      <h2 id="scoped-claim">{{ claim.title }}</h2>
+      <details class="rd-scope"><summary>Scope and counting rules</summary>
+        {% if claim.scope and claim.scope != claim.title %}<p>{{ claim.scope }}</p>{% endif %}
+        <p>A dataset is a distinct collection of observations for this claim. A firsthand account counts once per dataset, when your list first includes the collecting team’s own passage. The firsthand ranking breaks ties by bringing you to the team behind data you’ve already traced.</p>
+      </details>
+    </section>
+    <div class="rd-desk" id="desk" tabindex="-1">
+      <section class="rd-list" aria-labelledby="list-title">
+        <div class="rd-list-heading"><h2 id="list-title">Your reading list</h2>
+          {% if result.read %}<a href="{{ desk_url([]) }}">Clear</a>{% endif %}
+        </div>
+        <div class="rd-totals" aria-label="Verified evidence in your reading list">
+          <div><strong data-total="datasets">{{ result.datasets }}</strong><span>{{ 'Dataset' if result.datasets == 1 else 'Datasets' }} traced</span></div>
+          <div><strong data-total="firsthand">{{ result.firsthand }}</strong><span>With a firsthand account</span></div>
+        </div>
+        {% if result.collections %}<ul class="rd-collections" aria-label="Datasets in your list">
+          {% for origin in result.collections %}<li class="{{ 'direct' if origin.firsthand_readers else 'reported' }}">
+            <i aria-hidden="true"></i><div><b>{{ origin.title }}</b>
+            <small>{{ 'Collecting team’s account in your list' if origin.firsthand_readers else 'Reached through reporting' }}</small></div>
+          </li>{% endfor %}
+        </ul>{% endif %}
+        {% if result.read %}
+          <h3>Marked as read</h3>
+          <ul class="rd-read">{% for doc in result.read %}<li id="read-{{ doc.id }}">
+            <div><details><summary>{{ doc.label }}</summary>{{ evidence(doc) }}</details>
+            <a href="{{ desk_url(result.read_ids|reject('equalto', doc.id)|list) }}" aria-label="Remove {{ doc.label }} from reading list">Remove</a></div>
+            {% if doc.gaps %}<small>Open attribution</small>{% endif %}
+          </li>{% endfor %}</ul>
+          {% if result.read|selectattr('gaps')|list %}<p class="rd-incomplete">Your list has open attribution. Gains compare the paths verified so far.</p>{% endif %}
+        {% else %}<p>Choose a source to start your list.</p>{% endif %}
+      </section>
+      <section class="rd-next" aria-labelledby="next-title">
+        <div class="rd-next-heading"><h2 id="next-title">{{ 'What to open next' if result.candidates else 'All sources marked as read' if result.read else 'No sources yet' }}</h2>
+          {% if result.candidates|length > 1 %}
+          <nav class="rd-priority" aria-label="Prioritize sources by">
+            {% for key,label in [('datasets','New data'),('firsthand','Firsthand accounts')] %}
+              <a href="{{ desk_url(result.read_ids, key) }}"{% if result.goal == key %} aria-current="true"{% endif %}>{{ label }}</a>
+            {% endfor %}
+          </nav>{% endif %}
+        </div>
+        {% for doc in result.candidates %}
+        {% set known = doc.proofs|length > 0 %}
+        <article id="candidate-{{ doc.id }}" class="rd-candidate{% if loop.first and (doc.new_datasets or doc.new_firsthand) %} rd-top{% endif %}" data-document="{{ doc.id }}">
+          <div class="rd-card-heading"><h3><a href="{{ doc.url }}" target="_blank" rel="noopener noreferrer" aria-label="Open {{ doc.title }} (new tab)">{{ doc.label }} <span aria-hidden="true">↗</span></a></h3>
+            {% if doc.published %}<time datetime="{{ doc.published }}">{{ doc.published[:10] }}</time>{% endif %}
+          </div>
+          {% if doc.title != doc.label %}<p class="rd-title">{{ doc.title }}</p>{% endif %}
+          {% if known %}
+          {{ gains(doc) }}
+          <p class="rd-reason">{% if doc.new_datasets %}Adds {{ doc.proofs|rejectattr('covered')|map(attribute='title')|join(', ') }}{% if doc.new_firsthand %} and brings you a collecting team’s own account{% endif %}.{% elif doc.new_firsthand %}You’ve traced {{ doc.proofs|selectattr('firsthand')|rejectattr('read_firsthand')|map(attribute='title')|join(', ') }}. Here you can read the collecting team’s own account.{% else %}Your list already covers {{ doc.proofs|map(attribute='title')|join(', ') }}.{% endif %}</p>
+          {% if doc.gaps %}<p class="rd-incomplete">Some attribution is unresolved. These gains cover the verified paths.</p>{% endif %}
+          {% else %}<p class="rd-incomplete"><strong>Contribution unknown.</strong> This source has no verified path to a dataset for this claim.</p>{% endif %}
+          <div class="rd-card-actions">
+            <a class="rd-add" href="{{ desk_url(result.read_ids + [doc.id]) }}" aria-label="Mark {{ doc.label }} as read"><span aria-hidden="true">+</span> Mark as read</a>
+            <details><summary>{{ 'Show evidence' if known else 'Inspect source' }}</summary>{{ evidence(doc) }}</details>
+          </div>
+        </article>{% endfor %}
+        {% if result.read and not result.candidates %}
+          {% set last = result.read[-1] %}
+          <div class="rd-finish"><h3>{{ last.label }}</h3><p>Contribution of the last source in your list</p>
+            {% if last.proofs %}{{ gains(last) }}{% else %}<p>Its contribution is still unknown.</p>{% endif %}
+            <a href="#read-{{ last.id }}">Inspect this source in your list ↑</a>
+          </div>
+        {% endif %}
+        {% if not result.available %}<p class="rd-end">No verified origin found in this investigation.</p>
+        {% elif result.datasets == result.available %}<p class="rd-end">{% if result.available == 1 %}Only one verified dataset supports this claim in this investigation.{% else %}Your list covers all {{ result.available }} datasets verified in this investigation.{% endif %}</p>{% endif %}
+        {% if result.datasets == result.available %}
+          <button class="rd-search" id="reading-search" type="button" data-case="{{ '' if gallery_example else case }}" data-claim="{{ claim.id }}" data-question="{{ result.search }}">Find more evidence ↗</button>
+          <noscript><p>Enable JavaScript to open the research form.</p></noscript>
+        {% endif %}
+      </section>
+    </div>
+    <footer class="rd-foot">
+      <a href="{{ url_for('index', case=case, claim=claim.id) }}">Open investigation map →</a>
+      <a href="{{ url_for('export', case=case) }}" download>Download this investigation (.rl) ↓</a>
+      <button type="button" id="new">New investigation</button>
+    </footer>
+  </main>
+  {% include 'research.html' %}{% include 'site-footer.html' %}
+</body></html>

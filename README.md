@@ -1,15 +1,29 @@
 # Second Source
 
-When five websites report the same finding, who actually measured it? Second Source helps journalists and technical readers trace a claim from a headline to the passage, study or collection behind it. In the METR example, five documents lead to one experiment. Set that study aside and the graph shows what support survives.
+When five websites report the same finding, who actually measured it? Second Source traces the claim to the observations behind it. Mark what you’ve read and it shows which link adds evidence, which takes you to the people who collected it, and where attribution is still open.
 
-**[Try the 30-second editor challenge](https://second-source.info/editor-challenge)** · [Demo gallery](https://second-source.info/gallery) · [Watch the 96-second walkthrough](https://second-source.info/#how-it-works) · [About](https://second-source.info/about) · [Terms of use](https://second-source.info/terms)
+**[Choose your next source](https://second-source.info/next-source)** · [The 30-second editor challenge](https://second-source.info/editor-challenge) · [Demo gallery](https://second-source.info/gallery) · [Watch the 96-second walkthrough](https://second-source.info/#how-it-works) · [About](https://second-source.info/about) · [Terms of use](https://second-source.info/terms)
 
 ## Try it in two minutes
 
-1. Open the editor challenge and select **MarketScreener**. Its Reuters credit explains why two publications lead to the same result. Set aside Reuters, restore **All sources**, then set aside the study. Watch the counts change.
-2. Under **Compare the headlines**, choose **At your job**. Read the exact words in the linked repost and check whether the trial measured the broader claim.
+1. Open **Choose your next source**. Start with the ATLAS paper already marked read. Mark the **CERN announcement** as read. You now have two detector datasets and one firsthand account. The CMS paper shows **+0 new datasets, +1 firsthand account**. Choose **Show evidence**, inspect its passage, then mark it as read.
+2. Open the **editor challenge** and select **MarketScreener**. Its Reuters credit explains why two publications lead to the same measurement. Set aside Reuters, restore **All sources**, then set aside the originating study. Watch the counts change.
 3. Open **Elmo’s newsroom timeline**. Choose **Group syndicated editions**, expand **22 credited editions** under NPR and select a station. The inspector shows its publication date, passage and byline evidence.
 4. Open either saved live search in **Demo gallery**. **Copy evidence note** carries its finding, source quotation, link and remaining uncertainty. **Download .rl** gives you the database behind the screen.
+
+### Which source should I open next?
+
+Run `make demo` and open the [local reading list](http://127.0.0.1:8765/next-source). From a passage on a map, **I’ve read this. What’s next?** starts with that document. Every reading list has a shareable, read-only URL. Rank the investigation’s documents by **New data** or **Firsthand accounts**. A firsthand gain counts one per dataset when a selected passage is the collecting team’s own account. Open a candidate’s evidence to see its measurement, dataset and exact wording. If another source already reached that dataset, its passage is one click away.
+
+Try **Black hole image** with the NSF announcement marked as read. **New data** puts the later EHT observing campaign first. **Firsthand accounts** puts the original team’s imaging paper first for the 2017 observations you have already traced. The PRIMO paper offers a new image reconstruction using the same 2017 data. [Evidence ledger](docs/sources.md#m87-observing-campaigns)
+
+The graph reports unknown contribution for an untraced page. A quoted result or an article’s domain cannot identify an observation collection. When the reading list covers the available datasets, **Find more evidence** opens the existing bounded search form. Saved and prepared cases open without keys.
+
+To reproduce the CERN decision after downloading the store, substitute the download path in this command. The JSON contains both gains, collection IDs and the passage paths. The HTTP equivalent is `/api/higgs/next-source?claim=boson&read=atlas&read=cern`. [Ranking query](queries/next_source_gains.cypher) · [Regression checks](tests/test_next_source.py)
+
+```sh
+uv run --frozen python -m second_source.cli next-source fixtures/higgs.rl boson atlas cern
+```
 
 ## Does the second source add evidence?
 

@@ -68,6 +68,7 @@
   "documents": [
     {
       "id": "paper",
+      "short_title": "METR paper",
       "publisher": "arXiv",
       "title": "Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity",
       "url": "https://arxiv.org/abs/2507.09089",
@@ -77,6 +78,7 @@
     },
     {
       "id": "overview",
+      "short_title": "METR overview",
       "publisher": "METR",
       "title": "Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity",
       "url": "https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/",
@@ -117,6 +119,9 @@
       "why": "Authors’ abstract, version 2. Task-level random assignment to AI access.",
       "reports": [
         "result-timing"
+      ],
+      "firsthand_origins": [
+        "cohort"
       ]
     },
     {
@@ -127,6 +132,9 @@
       "why": "Authors’ abstract, version 2. Task-level random assignment to AI access.",
       "reports": [
         "result-forecast"
+      ],
+      "firsthand_origins": [
+        "cohort"
       ]
     },
     {
@@ -137,6 +145,9 @@
       "why": "Authors’ abstract, version 2. Task-level random assignment to AI access.",
       "reports": [
         "result-estimate"
+      ],
+      "firsthand_origins": [
+        "cohort"
       ]
     },
     {
@@ -147,6 +158,9 @@
       "why": "The study team summarizes its own experiment.",
       "reports": [
         "result-timing"
+      ],
+      "firsthand_origins": [
+        "cohort"
       ]
     },
     {
@@ -157,6 +171,9 @@
       "why": "The study team summarizes its own experiment.",
       "reports": [
         "result-forecast"
+      ],
+      "firsthand_origins": [
+        "cohort"
       ]
     },
     {
@@ -167,6 +184,9 @@
       "why": "The study team summarizes its own experiment.",
       "reports": [
         "result-estimate"
+      ],
+      "firsthand_origins": [
+        "cohort"
       ]
     },
     {
