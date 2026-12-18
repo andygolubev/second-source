@@ -2,7 +2,9 @@
 
 When five websites report the same finding, who actually measured it? Second Source traces the claim to the observations behind it. Mark what you’ve read and it shows which link adds evidence, which takes you to the people who collected it, and where attribution is still open.
 
-**[Choose your next source](https://second-source.info/next-source)** · [The 30-second editor challenge](https://second-source.info/editor-challenge) · [Demo gallery](https://second-source.info/gallery) · [Watch the 96-second walkthrough](https://second-source.info/#how-it-works) · [About](https://second-source.info/about) · [Terms of use](https://second-source.info/terms)
+**[Static portfolio](https://second-source.info/) · [Hackathon submission on Devpost](https://devpost.com/software/second-source-79b8gt) · [Recorded walkthrough](https://second-source.info/#how-it-works)**
+
+The live investigation service was discontinued after the Relate by Neo4j Hackathon. The public site is a static archive. To explore the original application, run `make demo` locally.
 
 ## Try it in two minutes
 
@@ -76,7 +78,7 @@ For a new live search, configure the two local key files and run `make live` as 
 
 ## Curated evidence cases
 
-The [editor challenge](https://second-source.info/editor-challenge), [METR evidence reader](https://second-source.info/?case=metr), quote-post case and [Elmo newsroom timeline](https://second-source.info/?case=elmo) read packaged stores. They work in the ordinary demo without keys. Gallery entries are saved runs of the live workflow. The investigations menu lists user-created runs.
+The [editor challenge](http://127.0.0.1:8765/editor-challenge), [METR evidence reader](http://127.0.0.1:8765/?case=metr), quote-post case and [Elmo newsroom timeline](http://127.0.0.1:8765/?case=elmo) read packaged stores. They work in the ordinary demo without keys. Gallery entries are saved runs of the live workflow. The investigations menu lists user-created runs.
 
 **Click MarketScreener in Evidence paths.** Its passage inspector shows the Reuters attribution. Under **Set aside**, choose **Publisher → Reuters**, restore the baseline, then choose **Study → METR early-2025 trial**.
 
@@ -143,7 +145,7 @@ For a reproducible paid test, start live mode and run `python3 scripts/check_liv
 
 ## Run on a Nebius VM
 
-The [hosted app](https://second-source.info/) runs the Python server and Relate on one CPU-only Linux VM. Investigations live on its persistent disk in `/var/lib/second-source`. Token Factory runs the model remotely.
+The original hackathon deployment ran the Python server and Relate on one CPU-only Linux VM. To self-host a copy, follow the steps below. Investigations live on its persistent disk in `/var/lib/second-source`. Token Factory runs the model remotely.
 
 1. On an Ubuntu 24.04 VM with uv, install a clean checkout at `/opt/second-source`. In that directory run `uv sync --python /usr/bin/python3 --frozen --no-dev`. The systemd service needs read and execute access to the checkout and virtual environment.
 2. Place the Tavily key in `/etc/second-source/.auth/tavily_api_key` and the Token Factory key in `/etc/second-source/.auth/nebius_token_factory_api_key`. Use a root-owned directory with mode 0700 and key files with mode 0600. The service manager supplies them privately to the application at startup.
@@ -158,9 +160,9 @@ research.example.com {
 
 ## Deploy with GitHub Actions
 
-The **Deploy to Cloudflare** workflow deploys the public Worker on pushes to `main`. The Worker forwards browser requests to the live Nebius server at `https://backend.second-source.info`. The VM holds the provider credentials and investigation files. Updating the VM application is a separate release.
+The [deployment workflow](.github/workflows/deploy-cloudflare.yml) publishes the static portfolio to the existing `second-source` Cloudflare Worker on pushes to `main`. It uses the repository secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. The public page and walkthrough are served directly from Cloudflare static assets.
 
-Set the repository secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` for the account that owns the `second-source` Worker. The action uploads one JavaScript module through the Workers API, preserves existing Worker secrets, enables its workers.dev URL and checks the gallery at `https://second-source.info`. Keep the backend hostname pointed at the VM when configuring Worker routes. [Workflow](.github/workflows/deploy-cloudflare.yml) · [Worker upload API](https://developers.cloudflare.com/api/resources/workers/subresources/scripts/methods/update/)
+To preview the portfolio, run `make portfolio` followed by `python3 -m http.server 8080 --directory deploy/cloudflare/dist` and open <http://localhost:8080>.
 
 ## Verify
 

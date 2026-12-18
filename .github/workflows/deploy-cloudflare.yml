@@ -24,8 +24,6 @@ jobs:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
         with:
           persist-credentials: false
-      - name: Test the deployment action
-        run: node --test .github/actions/deploy-cloudflare/release.test.mjs
       - name: Test the Python app and Relate
         run: |
           python3 -m venv "$RUNNER_TEMP/uv-tools"
@@ -33,21 +31,25 @@ jobs:
           "$RUNNER_TEMP/uv-tools/bin/uv" sync --python /usr/bin/python3 --frozen --no-dev
           .venv/bin/python -m unittest discover -s tests -v
           .venv/bin/python -m scripts.experiment
-      - name: Deploy Worker
-        uses: ./.github/actions/deploy-cloudflare
-        with:
-          account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      - name: Verify the public gallery through Relate
+      - name: Build static portfolio
+        run: make portfolio
+      - name: Deploy static portfolio
+        working-directory: deploy/cloudflare
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --yes wrangler@4.171.0 deploy
+      - name: Verify the public portfolio
         shell: bash
         run: |
           for attempt in {1..24}; do
-            if curl --silent --show-error --fail --max-time 30 \
-                https://second-source.info/api/gallery-apophis/view \
-                | jq -se 'length == 1 and (.[0].source_map.matches | length) > 0 and (.[0].claim.title | type == "string")' >/dev/null; then
+            if curl -fsSL --max-time 20 https://second-source.info/editor-challenge -o "$RUNNER_TEMP/portfolio.html" &&
+               grep -Fq 'https://devpost.com/software/second-source-79b8gt' "$RUNNER_TEMP/portfolio.html" &&
+               grep -Fq 'Project discontinued' "$RUNNER_TEMP/portfolio.html" &&
+               curl -fsSI --max-time 20 https://second-source.info/static/media/how-it-works.mp4 >/dev/null; then
               exit 0
             fi
             sleep 5
           done
-          echo "::error::The deployed Worker did not return the expected investigation."
+          echo "::error::The public portfolio or its recorded demo could not be verified."
           exit 1

@@ -45,3 +45,11 @@ docker-live: auth-init
 
 docker-stop:
 	docker compose down
+
+.PHONY: portfolio
+portfolio:
+	mkdir -p deploy/cloudflare/dist/static/images deploy/cloudflare/dist/static/media deploy/cloudflare/dist/static/fonts
+	cp deploy/cloudflare/portfolio/* deploy/cloudflare/dist/
+	cp second_source/static/images/favicon.svg second_source/static/images/paper-trail.webp deploy/cloudflare/dist/static/images/
+	cp second_source/static/media/how-it-works.* deploy/cloudflare/dist/static/media/
+	cp second_source/static/fonts/barlow-condensed-* deploy/cloudflare/dist/static/fonts/

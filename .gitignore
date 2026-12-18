@@ -19,3 +19,4 @@ __pycache__/
 !/docs/demo.md
 !/docs/sources.md
 !/docs/second-source-demo.mp4
+/deploy/cloudflare/dist/

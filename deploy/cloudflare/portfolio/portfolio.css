@@ -1,0 +1,55 @@
+@font-face {
+  font-family: Barlow;
+  src: url("/static/fonts/barlow-condensed-extrabold.ttf") format("truetype");
+  font-weight: 800;
+  font-display: swap;
+}
+:root {
+  color-scheme: light;
+  --paper: #f8f5ed;
+  --ink: #272229;
+  --accent: #992541;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1rem/1.55 system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { width: min(90%, 76rem); margin: auto; }
+.masthead, .author, .links, .status { display: flex; align-items: center; }
+.masthead {
+  justify-content: space-between;
+  border-bottom: 2px solid var(--ink);
+  padding: 1.25rem 0;
+  font-size: .94rem;
+}
+.author { gap: .6rem; font-weight: 700; }
+.hero, .demo { display: grid; align-items: center; gap: clamp(2rem, 5vw, 5rem); }
+.hero { grid-template-columns: 1.05fr 1fr; padding: clamp(2rem, 5vw, 5rem) 0; }
+.event { font: 700 .76rem/1.6 ui-monospace, monospace; letter-spacing: .055em; text-transform: uppercase; }
+.event span { color: var(--accent); margin: 0 .25rem; }
+h1, h2 { font-family: Barlow, Impact, sans-serif; font-weight: 800; margin: 0; }
+h1 { font-size: clamp(5.75rem, 10vw, 10rem); line-height: .83; letter-spacing: -.035em; margin: .16em 0 .19em; }
+h1 span { color: var(--accent); }
+.lead { font: 1.55rem/1.22 Georgia, serif; max-width: 27rem; }
+.summary, .demo p { max-width: 35rem; }
+.illustration { display: block; width: 100%; height: auto; }
+.links { flex-wrap: wrap; gap: 1.25rem; margin-top: 1.6rem; }
+a { color: inherit; text-underline-offset: .25em; }
+.links a { font-weight: 650; }
+.primary { display: inline-block; padding: .8rem 1.1rem; background: var(--ink); color: white; text-decoration: none; }
+.primary span, .secondary span { padding-left: .25rem; }
+.primary:hover { background: var(--accent); }
+.secondary:hover { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.status { gap: 1.25rem; padding: 1rem 0; border-block: 1px solid var(--ink); }
+.status strong { color: var(--accent); flex-shrink: 0; }
+.status p { margin: 0; }
+.demo { grid-template-columns: 2fr 3fr; padding: 3.5rem 0; }
+h2 { font-size: clamp(2.5rem, 4vw, 4rem); line-height: 1; }
+video { display: block; width: 100%; background: var(--ink); aspect-ratio: 1280 / 876; }
+@media (max-width: 46rem) {
+  .hero, .demo { grid-template-columns: 1fr; gap: 1.75rem; }
+  .illustration { max-width: 24rem; justify-self: center; }
+  .status { align-items: start; flex-direction: column; gap: .3rem; }
+  .demo { padding: 2.5rem 0; }
+}
